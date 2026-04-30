@@ -1,4 +1,4 @@
-import { pgTable, serial, text, bigint, integer, timestamp, boolean } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, bigint, integer, timestamp, boolean, uniqueIndex } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { botsTable } from "./bots";
@@ -18,17 +18,23 @@ export const viewersTable = pgTable("viewers", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });
 
-export const botViewersTable = pgTable("bot_viewers", {
-  id: serial("id").primaryKey(),
-  botId: integer("bot_id").notNull().references(() => botsTable.id, { onDelete: "cascade" }),
-  viewerId: integer("viewer_id").notNull().references(() => viewersTable.id, { onDelete: "cascade" }),
-  premiumUntil: timestamp("premium_until", { withTimezone: true }),
-  premiumPriceLockedUzs: integer("premium_price_locked_uzs"),
-  isBanned: boolean("is_banned").notNull().default(false),
-  bannedAt: timestamp("banned_at", { withTimezone: true }),
-  banReason: text("ban_reason"),
-  joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
-});
+export const botViewersTable = pgTable(
+  "bot_viewers",
+  {
+    id: serial("id").primaryKey(),
+    botId: integer("bot_id").notNull().references(() => botsTable.id, { onDelete: "cascade" }),
+    viewerId: integer("viewer_id").notNull().references(() => viewersTable.id, { onDelete: "cascade" }),
+    premiumUntil: timestamp("premium_until", { withTimezone: true }),
+    premiumPriceLockedUzs: integer("premium_price_locked_uzs"),
+    isBanned: boolean("is_banned").notNull().default(false),
+    bannedAt: timestamp("banned_at", { withTimezone: true }),
+    banReason: text("ban_reason"),
+    joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    botViewerUnique: uniqueIndex("bot_viewers_bot_viewer_unique").on(table.botId, table.viewerId),
+  }),
+);
 
 export const insertViewerSchema = createInsertSchema(viewersTable).omit({ id: true, createdAt: true, updatedAt: true });
 export type InsertViewer = z.infer<typeof insertViewerSchema>;
