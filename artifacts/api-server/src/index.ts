@@ -1,6 +1,7 @@
 import app from "./app";
 import { logger } from "./lib/logger";
 import { botManager } from "./bot/manager";
+import { startSupportBot, stopSupportBot } from "./bot/support";
 
 const rawPort = process.env["PORT"];
 
@@ -39,11 +40,16 @@ const server = app.listen(port, (err) => {
   botManager.start().catch((err) => {
     logger.error({ err }, "Failed to start BotManager");
   });
+
+  startSupportBot().catch((err) => {
+    logger.error({ err }, "Failed to start support bot");
+  });
 });
 
 async function shutdown(signal: string) {
   logger.info({ signal }, "Shutting down");
   await botManager.stop();
+  await stopSupportBot();
   server.close(() => process.exit(0));
   // Force-exit if close hangs
   setTimeout(() => process.exit(1), 5000).unref();
