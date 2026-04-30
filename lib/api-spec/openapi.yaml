@@ -18,6 +18,8 @@ tags:
     description: Bot channels (mandatory subscriptions)
   - name: tmdb
     description: TMDB metadata proxy
+  - name: viewer
+    description: Mini-app viewer endpoints (Telegram WebApp initData auth)
 
 security:
   - DevTelegramId: []
@@ -651,6 +653,259 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/TmdbTvDetails" }
 
+  /viewer/bots/{botId}/brand:
+    get:
+      operationId: viewerBrand
+      tags: [viewer]
+      summary: Bot branding (logo, slogan, premium price) for the mini-app shell
+      security:
+        - TelegramInitData: []
+      parameters:
+        - name: botId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Brand info
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ViewerBrand" }
+
+  /viewer/bots/{botId}/home:
+    get:
+      operationId: viewerHome
+      tags: [viewer]
+      summary: Home screen bundle (premium status + 3 carousels)
+      security:
+        - TelegramInitData: []
+      parameters:
+        - name: botId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Home payload
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ViewerHome" }
+
+  /viewer/bots/{botId}/movies/{movieId}:
+    get:
+      operationId: viewerMovieDetail
+      tags: [viewer]
+      summary: Movie detail page (movie, favorite state, recommended)
+      security:
+        - TelegramInitData: []
+      parameters:
+        - name: botId
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: movieId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Movie detail
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ViewerMovieDetail" }
+        "404":
+          description: Movie not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+
+  /viewer/bots/{botId}/series:
+    get:
+      operationId: viewerSeriesList
+      tags: [viewer]
+      summary: All series available in the bot
+      security:
+        - TelegramInitData: []
+      parameters:
+        - name: botId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Series list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ViewerSeriesCard" }
+
+  /viewer/bots/{botId}/series/{seriesId}:
+    get:
+      operationId: viewerSeriesDetail
+      tags: [viewer]
+      summary: Full series detail with seasons and episodes
+      security:
+        - TelegramInitData: []
+      parameters:
+        - name: botId
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: seriesId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Series detail
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ViewerSeriesDetail" }
+        "404":
+          description: Series not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+
+  /viewer/bots/{botId}/search:
+    get:
+      operationId: viewerSearch
+      tags: [viewer]
+      summary: Search movies and series in the bot
+      security:
+        - TelegramInitData: []
+      parameters:
+        - name: botId
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: q
+          in: query
+          required: false
+          schema: { type: string }
+        - name: kind
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, movie, series]
+            default: all
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ViewerSearchResults" }
+
+  /viewer/bots/{botId}/favorites:
+    get:
+      operationId: viewerListFavorites
+      tags: [viewer]
+      summary: Viewer favorites with daily-limit context
+      security:
+        - TelegramInitData: []
+      parameters:
+        - name: botId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Favorites bundle
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ViewerFavoritesBundle" }
+    post:
+      operationId: viewerToggleFavorite
+      tags: [viewer]
+      summary: Add a favorite (free viewers limited to 10/day)
+      security:
+        - TelegramInitData: []
+      parameters:
+        - name: botId
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ToggleFavoriteRequest" }
+      responses:
+        "200":
+          description: Favorite toggle result
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ToggleFavoriteResult" }
+
+  /viewer/bots/{botId}/favorites/{itemType}/{itemId}:
+    delete:
+      operationId: viewerRemoveFavorite
+      tags: [viewer]
+      summary: Remove a favorite
+      security:
+        - TelegramInitData: []
+      parameters:
+        - name: botId
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: itemType
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/FavoriteItemType" }
+        - name: itemId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Removed
+
+  /viewer/bots/{botId}/watch-history:
+    post:
+      operationId: viewerUpdateWatchHistory
+      tags: [viewer]
+      summary: Update playback position for a movie or episode
+      security:
+        - TelegramInitData: []
+      parameters:
+        - name: botId
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateWatchHistoryRequest" }
+      responses:
+        "200":
+          description: Updated entry
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ViewerWatchHistoryEntry" }
+
+  /viewer/bots/{botId}/profile:
+    get:
+      operationId: viewerProfile
+      tags: [viewer]
+      summary: Viewer profile (premium, level, watch history)
+      security:
+        - TelegramInitData: []
+      parameters:
+        - name: botId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Profile bundle
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ViewerProfile" }
+
 components:
   securitySchemes:
     DevTelegramId:
@@ -661,6 +916,14 @@ components:
         Development-only authentication. The numeric Telegram user id of the
         signed-in owner. Will be replaced with verified Telegram WebApp
         initData in the Mini App phase.
+    TelegramInitData:
+      type: apiKey
+      in: header
+      name: X-Telegram-Init-Data
+      description: |
+        Telegram WebApp initData query string. Server validates HMAC-SHA256
+        with the bot token of the bot in the request path. Required for
+        every viewer endpoint.
   schemas:
     HealthStatus:
       type: object
@@ -1111,3 +1374,219 @@ components:
           nullable: true
         bannedUntil: { type: string, format: date-time, nullable: true }
       required: [payment]
+
+    FavoriteItemType:
+      type: string
+      enum: [movie, series]
+
+    ViewerBrand:
+      type: object
+      properties:
+        botId: { type: integer }
+        name: { type: string }
+        username: { type: string }
+        logoUrl: { type: string, nullable: true }
+        slogan: { type: string, nullable: true }
+        accentColor: { type: string, nullable: true }
+        premiumPriceUzs: { type: integer }
+        hasSeries: { type: boolean }
+      required: [botId, name, username, premiumPriceUzs, hasSeries]
+
+    ViewerMovieCard:
+      type: object
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        year: { type: integer, nullable: true }
+        rating: { type: string, nullable: true }
+        durationMin: { type: integer, nullable: true }
+        genres:
+          type: array
+          nullable: true
+          items: { type: string }
+        posterUrl: { type: string, nullable: true }
+        videoQuality: { type: string, nullable: true }
+        isPremium: { type: boolean }
+        viewsCount: { type: integer }
+      required: [id, title, isPremium, viewsCount]
+
+    ViewerSeriesCard:
+      type: object
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        year: { type: integer, nullable: true }
+        rating: { type: string, nullable: true }
+        genres:
+          type: array
+          nullable: true
+          items: { type: string }
+        posterUrl: { type: string, nullable: true }
+        isPremium: { type: boolean }
+        isCompleted: { type: boolean }
+        seasonsCount: { type: integer }
+        episodesCount: { type: integer }
+        viewsCount: { type: integer }
+      required: [id, title, isPremium, isCompleted, seasonsCount, episodesCount, viewsCount]
+
+    ViewerPremiumStatus:
+      type: object
+      properties:
+        isActive: { type: boolean }
+        endsAt: { type: string, format: date-time, nullable: true }
+        daysLeft: { type: integer, nullable: true }
+      required: [isActive]
+
+    ViewerHome:
+      type: object
+      properties:
+        premium: { $ref: "#/components/schemas/ViewerPremiumStatus" }
+        bannerEnabled: { type: boolean }
+        recommended:
+          type: array
+          items: { $ref: "#/components/schemas/ViewerMovieCard" }
+        top:
+          type: array
+          items: { $ref: "#/components/schemas/ViewerMovieCard" }
+        new:
+          type: array
+          items: { $ref: "#/components/schemas/ViewerMovieCard" }
+        latestSeries:
+          type: array
+          items: { $ref: "#/components/schemas/ViewerSeriesCard" }
+      required: [premium, bannerEnabled, recommended, top, new, latestSeries]
+
+    ViewerReview:
+      type: object
+      properties:
+        id: { type: integer }
+        viewerName: { type: string }
+        rating: { type: integer }
+        text: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+      required: [id, viewerName, rating, createdAt]
+
+    ViewerMovieDetail:
+      type: object
+      properties:
+        movie: { $ref: "#/components/schemas/Movie" }
+        isFavorite: { type: boolean }
+        isLocked: { type: boolean, description: "True if movie is premium and viewer is not premium" }
+        watchPositionSec: { type: integer, nullable: true }
+        watchDurationSec: { type: integer, nullable: true }
+        recommended:
+          type: array
+          items: { $ref: "#/components/schemas/ViewerMovieCard" }
+        reviews:
+          type: array
+          items: { $ref: "#/components/schemas/ViewerReview" }
+        averageRating: { type: string, nullable: true }
+        reviewsCount: { type: integer }
+      required: [movie, isFavorite, isLocked, recommended, reviews, reviewsCount]
+
+    ViewerSeriesDetail:
+      type: object
+      properties:
+        series: { $ref: "#/components/schemas/Series" }
+        isFavorite: { type: boolean }
+        isLocked: { type: boolean }
+        seasons:
+          type: array
+          items:
+            type: object
+            properties:
+              season: { $ref: "#/components/schemas/SeriesSeason" }
+              episodes:
+                type: array
+                items: { $ref: "#/components/schemas/SeriesEpisode" }
+            required: [season, episodes]
+      required: [series, isFavorite, isLocked, seasons]
+
+    ViewerSearchResults:
+      type: object
+      properties:
+        movies:
+          type: array
+          items: { $ref: "#/components/schemas/ViewerMovieCard" }
+        series:
+          type: array
+          items: { $ref: "#/components/schemas/ViewerSeriesCard" }
+      required: [movies, series]
+
+    ViewerFavoritesBundle:
+      type: object
+      properties:
+        isPremium: { type: boolean }
+        dailyLimit: { type: integer, nullable: true, description: "null = unlimited (premium)" }
+        usedToday: { type: integer }
+        movies:
+          type: array
+          items: { $ref: "#/components/schemas/ViewerMovieCard" }
+        series:
+          type: array
+          items: { $ref: "#/components/schemas/ViewerSeriesCard" }
+      required: [isPremium, usedToday, movies, series]
+
+    ToggleFavoriteRequest:
+      type: object
+      properties:
+        itemType: { $ref: "#/components/schemas/FavoriteItemType" }
+        itemId: { type: integer }
+      required: [itemType, itemId]
+
+    ToggleFavoriteResult:
+      type: object
+      properties:
+        state:
+          type: string
+          enum: [added, limit_reached]
+        usedToday: { type: integer }
+        dailyLimit: { type: integer, nullable: true }
+      required: [state, usedToday]
+
+    UpdateWatchHistoryRequest:
+      type: object
+      properties:
+        itemType:
+          type: string
+          enum: [movie, episode]
+        itemId: { type: integer }
+        positionSeconds: { type: integer, minimum: 0 }
+        durationSeconds: { type: integer, minimum: 0, nullable: true }
+        completed: { type: boolean, nullable: true }
+      required: [itemType, itemId, positionSeconds]
+
+    ViewerWatchHistoryEntry:
+      type: object
+      properties:
+        id: { type: integer }
+        itemType:
+          type: string
+          enum: [movie, episode]
+        itemId: { type: integer }
+        title: { type: string }
+        posterUrl: { type: string, nullable: true }
+        positionSeconds: { type: integer }
+        durationSeconds: { type: integer, nullable: true }
+        completed: { type: boolean }
+        updatedAt: { type: string, format: date-time }
+      required: [id, itemType, itemId, title, positionSeconds, completed, updatedAt]
+
+    ViewerProfile:
+      type: object
+      properties:
+        telegramId: { type: string }
+        firstName: { type: string, nullable: true }
+        lastName: { type: string, nullable: true }
+        username: { type: string, nullable: true }
+        avatarUrl: { type: string, nullable: true }
+        premium: { $ref: "#/components/schemas/ViewerPremiumStatus" }
+        level: { type: integer, description: "1-99 derived from totalWatched" }
+        xp: { type: integer }
+        xpToNext: { type: integer }
+        totalWatched: { type: integer }
+        totalFavorites: { type: integer }
+        recentHistory:
+          type: array
+          items: { $ref: "#/components/schemas/ViewerWatchHistoryEntry" }
+      required: [telegramId, premium, level, xp, xpToNext, totalWatched, totalFavorites, recentHistory]

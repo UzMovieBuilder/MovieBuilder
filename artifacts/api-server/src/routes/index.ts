@@ -5,6 +5,7 @@ import botsRouter from "./bots";
 import contentRouter from "./content";
 import paymentsRouter from "./payments";
 import tmdbRouter from "./tmdb";
+import viewerRouter from "./viewer";
 
 const router: IRouter = Router();
 
@@ -14,5 +15,6 @@ router.use(botsRouter);
 router.use(contentRouter);
 router.use(paymentsRouter);
 router.use(tmdbRouter);
+router.use(viewerRouter);
 
 export default router;

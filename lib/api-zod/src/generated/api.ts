@@ -828,3 +828,434 @@ export const TmdbTvResponse = zod.object({
   seasonsCount: zod.number().nullish(),
   isCompleted: zod.boolean().nullish(),
 });
+
+/**
+ * @summary Bot branding (logo, slogan, premium price) for the mini-app shell
+ */
+export const ViewerBrandParams = zod.object({
+  botId: zod.coerce.number(),
+});
+
+export const ViewerBrandResponse = zod.object({
+  botId: zod.number(),
+  name: zod.string(),
+  username: zod.string(),
+  logoUrl: zod.string().nullish(),
+  slogan: zod.string().nullish(),
+  accentColor: zod.string().nullish(),
+  premiumPriceUzs: zod.number(),
+  hasSeries: zod.boolean(),
+});
+
+/**
+ * @summary Home screen bundle (premium status + 3 carousels)
+ */
+export const ViewerHomeParams = zod.object({
+  botId: zod.coerce.number(),
+});
+
+export const ViewerHomeResponse = zod.object({
+  premium: zod.object({
+    isActive: zod.boolean(),
+    endsAt: zod.coerce.date().nullish(),
+    daysLeft: zod.number().nullish(),
+  }),
+  bannerEnabled: zod.boolean(),
+  recommended: zod.array(
+    zod.object({
+      id: zod.number(),
+      title: zod.string(),
+      year: zod.number().nullish(),
+      rating: zod.string().nullish(),
+      durationMin: zod.number().nullish(),
+      genres: zod.array(zod.string()).nullish(),
+      posterUrl: zod.string().nullish(),
+      videoQuality: zod.string().nullish(),
+      isPremium: zod.boolean(),
+      viewsCount: zod.number(),
+    }),
+  ),
+  top: zod.array(
+    zod.object({
+      id: zod.number(),
+      title: zod.string(),
+      year: zod.number().nullish(),
+      rating: zod.string().nullish(),
+      durationMin: zod.number().nullish(),
+      genres: zod.array(zod.string()).nullish(),
+      posterUrl: zod.string().nullish(),
+      videoQuality: zod.string().nullish(),
+      isPremium: zod.boolean(),
+      viewsCount: zod.number(),
+    }),
+  ),
+  new: zod.array(
+    zod.object({
+      id: zod.number(),
+      title: zod.string(),
+      year: zod.number().nullish(),
+      rating: zod.string().nullish(),
+      durationMin: zod.number().nullish(),
+      genres: zod.array(zod.string()).nullish(),
+      posterUrl: zod.string().nullish(),
+      videoQuality: zod.string().nullish(),
+      isPremium: zod.boolean(),
+      viewsCount: zod.number(),
+    }),
+  ),
+  latestSeries: zod.array(
+    zod.object({
+      id: zod.number(),
+      title: zod.string(),
+      year: zod.number().nullish(),
+      rating: zod.string().nullish(),
+      genres: zod.array(zod.string()).nullish(),
+      posterUrl: zod.string().nullish(),
+      isPremium: zod.boolean(),
+      isCompleted: zod.boolean(),
+      seasonsCount: zod.number(),
+      episodesCount: zod.number(),
+      viewsCount: zod.number(),
+    }),
+  ),
+});
+
+/**
+ * @summary Movie detail page (movie, favorite state, recommended)
+ */
+export const ViewerMovieDetailParams = zod.object({
+  botId: zod.coerce.number(),
+  movieId: zod.coerce.number(),
+});
+
+export const ViewerMovieDetailResponse = zod.object({
+  movie: zod.object({
+    id: zod.number(),
+    botId: zod.number(),
+    title: zod.string(),
+    description: zod.string().nullish(),
+    year: zod.number().nullish(),
+    country: zod.string().nullish(),
+    language: zod.string().nullish(),
+    durationMin: zod.number().nullish(),
+    genres: zod.array(zod.string()).nullish(),
+    rating: zod
+      .string()
+      .nullish()
+      .describe("Numeric value as string (decimal)"),
+    tmdbId: zod.number().nullish(),
+    posterFileId: zod.string().nullish(),
+    posterUrl: zod.string().nullish(),
+    trailerUrl: zod.string().nullish(),
+    videoFileId: zod.string().nullish(),
+    videoQuality: zod.string().nullish(),
+    isPremium: zod.boolean(),
+    isPremiumLockedByOwner: zod.boolean(),
+    viewsCount: zod.number(),
+    createdAt: zod.coerce.date(),
+    updatedAt: zod.coerce.date(),
+  }),
+  isFavorite: zod.boolean(),
+  isLocked: zod
+    .boolean()
+    .describe("True if movie is premium and viewer is not premium"),
+  watchPositionSec: zod.number().nullish(),
+  watchDurationSec: zod.number().nullish(),
+  recommended: zod.array(
+    zod.object({
+      id: zod.number(),
+      title: zod.string(),
+      year: zod.number().nullish(),
+      rating: zod.string().nullish(),
+      durationMin: zod.number().nullish(),
+      genres: zod.array(zod.string()).nullish(),
+      posterUrl: zod.string().nullish(),
+      videoQuality: zod.string().nullish(),
+      isPremium: zod.boolean(),
+      viewsCount: zod.number(),
+    }),
+  ),
+  reviews: zod.array(
+    zod.object({
+      id: zod.number(),
+      viewerName: zod.string(),
+      rating: zod.number(),
+      text: zod.string().nullish(),
+      createdAt: zod.coerce.date(),
+    }),
+  ),
+  averageRating: zod.string().nullish(),
+  reviewsCount: zod.number(),
+});
+
+/**
+ * @summary All series available in the bot
+ */
+export const ViewerSeriesListParams = zod.object({
+  botId: zod.coerce.number(),
+});
+
+export const ViewerSeriesListResponseItem = zod.object({
+  id: zod.number(),
+  title: zod.string(),
+  year: zod.number().nullish(),
+  rating: zod.string().nullish(),
+  genres: zod.array(zod.string()).nullish(),
+  posterUrl: zod.string().nullish(),
+  isPremium: zod.boolean(),
+  isCompleted: zod.boolean(),
+  seasonsCount: zod.number(),
+  episodesCount: zod.number(),
+  viewsCount: zod.number(),
+});
+export const ViewerSeriesListResponse = zod.array(ViewerSeriesListResponseItem);
+
+/**
+ * @summary Full series detail with seasons and episodes
+ */
+export const ViewerSeriesDetailParams = zod.object({
+  botId: zod.coerce.number(),
+  seriesId: zod.coerce.number(),
+});
+
+export const ViewerSeriesDetailResponse = zod.object({
+  series: zod.object({
+    id: zod.number(),
+    botId: zod.number(),
+    title: zod.string(),
+    description: zod.string().nullish(),
+    year: zod.number().nullish(),
+    country: zod.string().nullish(),
+    language: zod.string().nullish(),
+    genres: zod.array(zod.string()).nullish(),
+    rating: zod.string().nullish(),
+    tmdbId: zod.number().nullish(),
+    posterFileId: zod.string().nullish(),
+    posterUrl: zod.string().nullish(),
+    isPremium: zod.boolean(),
+    isCompleted: zod.boolean(),
+    nextEpisodeAt: zod.coerce.date().nullish(),
+    viewsCount: zod.number(),
+    createdAt: zod.coerce.date(),
+    updatedAt: zod.coerce.date(),
+  }),
+  isFavorite: zod.boolean(),
+  isLocked: zod.boolean(),
+  seasons: zod.array(
+    zod.object({
+      season: zod.object({
+        id: zod.number(),
+        seriesId: zod.number(),
+        seasonNumber: zod.number(),
+        title: zod.string().nullish(),
+        posterFileId: zod.string().nullish(),
+        posterUrl: zod.string().nullish(),
+        createdAt: zod.coerce.date(),
+      }),
+      episodes: zod.array(
+        zod.object({
+          id: zod.number(),
+          seasonId: zod.number(),
+          episodeNumber: zod.number(),
+          title: zod.string().nullish(),
+          videoFileId: zod.string().nullish(),
+          durationMin: zod.number().nullish(),
+          posterFileId: zod.string().nullish(),
+          posterUrl: zod.string().nullish(),
+          createdAt: zod.coerce.date(),
+        }),
+      ),
+    }),
+  ),
+});
+
+/**
+ * @summary Search movies and series in the bot
+ */
+export const ViewerSearchParams = zod.object({
+  botId: zod.coerce.number(),
+});
+
+export const viewerSearchQueryKindDefault = `all`;
+
+export const ViewerSearchQueryParams = zod.object({
+  q: zod.coerce.string().optional(),
+  kind: zod
+    .enum(["all", "movie", "series"])
+    .default(viewerSearchQueryKindDefault),
+});
+
+export const ViewerSearchResponse = zod.object({
+  movies: zod.array(
+    zod.object({
+      id: zod.number(),
+      title: zod.string(),
+      year: zod.number().nullish(),
+      rating: zod.string().nullish(),
+      durationMin: zod.number().nullish(),
+      genres: zod.array(zod.string()).nullish(),
+      posterUrl: zod.string().nullish(),
+      videoQuality: zod.string().nullish(),
+      isPremium: zod.boolean(),
+      viewsCount: zod.number(),
+    }),
+  ),
+  series: zod.array(
+    zod.object({
+      id: zod.number(),
+      title: zod.string(),
+      year: zod.number().nullish(),
+      rating: zod.string().nullish(),
+      genres: zod.array(zod.string()).nullish(),
+      posterUrl: zod.string().nullish(),
+      isPremium: zod.boolean(),
+      isCompleted: zod.boolean(),
+      seasonsCount: zod.number(),
+      episodesCount: zod.number(),
+      viewsCount: zod.number(),
+    }),
+  ),
+});
+
+/**
+ * @summary Viewer favorites with daily-limit context
+ */
+export const ViewerListFavoritesParams = zod.object({
+  botId: zod.coerce.number(),
+});
+
+export const ViewerListFavoritesResponse = zod.object({
+  isPremium: zod.boolean(),
+  dailyLimit: zod.number().nullish().describe("null = unlimited (premium)"),
+  usedToday: zod.number(),
+  movies: zod.array(
+    zod.object({
+      id: zod.number(),
+      title: zod.string(),
+      year: zod.number().nullish(),
+      rating: zod.string().nullish(),
+      durationMin: zod.number().nullish(),
+      genres: zod.array(zod.string()).nullish(),
+      posterUrl: zod.string().nullish(),
+      videoQuality: zod.string().nullish(),
+      isPremium: zod.boolean(),
+      viewsCount: zod.number(),
+    }),
+  ),
+  series: zod.array(
+    zod.object({
+      id: zod.number(),
+      title: zod.string(),
+      year: zod.number().nullish(),
+      rating: zod.string().nullish(),
+      genres: zod.array(zod.string()).nullish(),
+      posterUrl: zod.string().nullish(),
+      isPremium: zod.boolean(),
+      isCompleted: zod.boolean(),
+      seasonsCount: zod.number(),
+      episodesCount: zod.number(),
+      viewsCount: zod.number(),
+    }),
+  ),
+});
+
+/**
+ * @summary Add a favorite (free viewers limited to 10/day)
+ */
+export const ViewerToggleFavoriteParams = zod.object({
+  botId: zod.coerce.number(),
+});
+
+export const ViewerToggleFavoriteBody = zod.object({
+  itemType: zod.enum(["movie", "series"]),
+  itemId: zod.number(),
+});
+
+export const ViewerToggleFavoriteResponse = zod.object({
+  state: zod.enum(["added", "limit_reached"]),
+  usedToday: zod.number(),
+  dailyLimit: zod.number().nullish(),
+});
+
+/**
+ * @summary Remove a favorite
+ */
+export const ViewerRemoveFavoriteParams = zod.object({
+  botId: zod.coerce.number(),
+  itemType: zod.enum(["movie", "series"]),
+  itemId: zod.coerce.number(),
+});
+
+/**
+ * @summary Update playback position for a movie or episode
+ */
+export const ViewerUpdateWatchHistoryParams = zod.object({
+  botId: zod.coerce.number(),
+});
+
+export const viewerUpdateWatchHistoryBodyPositionSecondsMin = 0;
+
+export const viewerUpdateWatchHistoryBodyDurationSecondsMin = 0;
+
+export const ViewerUpdateWatchHistoryBody = zod.object({
+  itemType: zod.enum(["movie", "episode"]),
+  itemId: zod.number(),
+  positionSeconds: zod
+    .number()
+    .min(viewerUpdateWatchHistoryBodyPositionSecondsMin),
+  durationSeconds: zod
+    .number()
+    .min(viewerUpdateWatchHistoryBodyDurationSecondsMin)
+    .nullish(),
+  completed: zod.boolean().nullish(),
+});
+
+export const ViewerUpdateWatchHistoryResponse = zod.object({
+  id: zod.number(),
+  itemType: zod.enum(["movie", "episode"]),
+  itemId: zod.number(),
+  title: zod.string(),
+  posterUrl: zod.string().nullish(),
+  positionSeconds: zod.number(),
+  durationSeconds: zod.number().nullish(),
+  completed: zod.boolean(),
+  updatedAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Viewer profile (premium, level, watch history)
+ */
+export const ViewerProfileParams = zod.object({
+  botId: zod.coerce.number(),
+});
+
+export const ViewerProfileResponse = zod.object({
+  telegramId: zod.string(),
+  firstName: zod.string().nullish(),
+  lastName: zod.string().nullish(),
+  username: zod.string().nullish(),
+  avatarUrl: zod.string().nullish(),
+  premium: zod.object({
+    isActive: zod.boolean(),
+    endsAt: zod.coerce.date().nullish(),
+    daysLeft: zod.number().nullish(),
+  }),
+  level: zod.number().describe("1-99 derived from totalWatched"),
+  xp: zod.number(),
+  xpToNext: zod.number(),
+  totalWatched: zod.number(),
+  totalFavorites: zod.number(),
+  recentHistory: zod.array(
+    zod.object({
+      id: zod.number(),
+      itemType: zod.enum(["movie", "episode"]),
+      itemId: zod.number(),
+      title: zod.string(),
+      posterUrl: zod.string().nullish(),
+      positionSeconds: zod.number(),
+      durationSeconds: zod.number().nullish(),
+      completed: zod.boolean(),
+      updatedAt: zod.coerce.date(),
+    }),
+  ),
+});

@@ -28,6 +28,7 @@ import type {
   CreateSeasonRequest,
   CreateSeriesRequest,
   ErrorResponse,
+  FavoriteItemType,
   HealthStatus,
   ListAdminPaymentsParams,
   Movie,
@@ -45,10 +46,23 @@ import type {
   TmdbSearchParams,
   TmdbSearchResult,
   TmdbTvDetails,
+  ToggleFavoriteRequest,
+  ToggleFavoriteResult,
   UpdateBotRequest,
   UpdateEpisodeRequest,
   UpdateMovieRequest,
   UpdateSeriesRequest,
+  UpdateWatchHistoryRequest,
+  ViewerBrand,
+  ViewerFavoritesBundle,
+  ViewerHome,
+  ViewerMovieDetail,
+  ViewerProfile,
+  ViewerSearchParams,
+  ViewerSearchResults,
+  ViewerSeriesCard,
+  ViewerSeriesDetail,
+  ViewerWatchHistoryEntry,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -3008,6 +3022,1029 @@ export function useTmdbTv<
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getTmdbTvQueryOptions(tmdbId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Bot branding (logo, slogan, premium price) for the mini-app shell
+ */
+export const getViewerBrandUrl = (botId: number) => {
+  return `/api/viewer/bots/${botId}/brand`;
+};
+
+export const viewerBrand = async (
+  botId: number,
+  options?: RequestInit,
+): Promise<ViewerBrand> => {
+  return customFetch<ViewerBrand>(getViewerBrandUrl(botId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getViewerBrandQueryKey = (botId: number) => {
+  return [`/api/viewer/bots/${botId}/brand`] as const;
+};
+
+export const getViewerBrandQueryOptions = <
+  TData = Awaited<ReturnType<typeof viewerBrand>>,
+  TError = ErrorType<unknown>,
+>(
+  botId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof viewerBrand>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getViewerBrandQueryKey(botId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof viewerBrand>>> = ({
+    signal,
+  }) => viewerBrand(botId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!botId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof viewerBrand>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ViewerBrandQueryResult = NonNullable<
+  Awaited<ReturnType<typeof viewerBrand>>
+>;
+export type ViewerBrandQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Bot branding (logo, slogan, premium price) for the mini-app shell
+ */
+
+export function useViewerBrand<
+  TData = Awaited<ReturnType<typeof viewerBrand>>,
+  TError = ErrorType<unknown>,
+>(
+  botId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof viewerBrand>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getViewerBrandQueryOptions(botId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Home screen bundle (premium status + 3 carousels)
+ */
+export const getViewerHomeUrl = (botId: number) => {
+  return `/api/viewer/bots/${botId}/home`;
+};
+
+export const viewerHome = async (
+  botId: number,
+  options?: RequestInit,
+): Promise<ViewerHome> => {
+  return customFetch<ViewerHome>(getViewerHomeUrl(botId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getViewerHomeQueryKey = (botId: number) => {
+  return [`/api/viewer/bots/${botId}/home`] as const;
+};
+
+export const getViewerHomeQueryOptions = <
+  TData = Awaited<ReturnType<typeof viewerHome>>,
+  TError = ErrorType<unknown>,
+>(
+  botId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof viewerHome>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getViewerHomeQueryKey(botId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof viewerHome>>> = ({
+    signal,
+  }) => viewerHome(botId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!botId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof viewerHome>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ViewerHomeQueryResult = NonNullable<
+  Awaited<ReturnType<typeof viewerHome>>
+>;
+export type ViewerHomeQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Home screen bundle (premium status + 3 carousels)
+ */
+
+export function useViewerHome<
+  TData = Awaited<ReturnType<typeof viewerHome>>,
+  TError = ErrorType<unknown>,
+>(
+  botId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof viewerHome>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getViewerHomeQueryOptions(botId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Movie detail page (movie, favorite state, recommended)
+ */
+export const getViewerMovieDetailUrl = (botId: number, movieId: number) => {
+  return `/api/viewer/bots/${botId}/movies/${movieId}`;
+};
+
+export const viewerMovieDetail = async (
+  botId: number,
+  movieId: number,
+  options?: RequestInit,
+): Promise<ViewerMovieDetail> => {
+  return customFetch<ViewerMovieDetail>(
+    getViewerMovieDetailUrl(botId, movieId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getViewerMovieDetailQueryKey = (
+  botId: number,
+  movieId: number,
+) => {
+  return [`/api/viewer/bots/${botId}/movies/${movieId}`] as const;
+};
+
+export const getViewerMovieDetailQueryOptions = <
+  TData = Awaited<ReturnType<typeof viewerMovieDetail>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  botId: number,
+  movieId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof viewerMovieDetail>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getViewerMovieDetailQueryKey(botId, movieId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof viewerMovieDetail>>
+  > = ({ signal }) =>
+    viewerMovieDetail(botId, movieId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!(botId && movieId),
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof viewerMovieDetail>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ViewerMovieDetailQueryResult = NonNullable<
+  Awaited<ReturnType<typeof viewerMovieDetail>>
+>;
+export type ViewerMovieDetailQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Movie detail page (movie, favorite state, recommended)
+ */
+
+export function useViewerMovieDetail<
+  TData = Awaited<ReturnType<typeof viewerMovieDetail>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  botId: number,
+  movieId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof viewerMovieDetail>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getViewerMovieDetailQueryOptions(
+    botId,
+    movieId,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary All series available in the bot
+ */
+export const getViewerSeriesListUrl = (botId: number) => {
+  return `/api/viewer/bots/${botId}/series`;
+};
+
+export const viewerSeriesList = async (
+  botId: number,
+  options?: RequestInit,
+): Promise<ViewerSeriesCard[]> => {
+  return customFetch<ViewerSeriesCard[]>(getViewerSeriesListUrl(botId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getViewerSeriesListQueryKey = (botId: number) => {
+  return [`/api/viewer/bots/${botId}/series`] as const;
+};
+
+export const getViewerSeriesListQueryOptions = <
+  TData = Awaited<ReturnType<typeof viewerSeriesList>>,
+  TError = ErrorType<unknown>,
+>(
+  botId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof viewerSeriesList>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getViewerSeriesListQueryKey(botId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof viewerSeriesList>>
+  > = ({ signal }) => viewerSeriesList(botId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!botId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof viewerSeriesList>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ViewerSeriesListQueryResult = NonNullable<
+  Awaited<ReturnType<typeof viewerSeriesList>>
+>;
+export type ViewerSeriesListQueryError = ErrorType<unknown>;
+
+/**
+ * @summary All series available in the bot
+ */
+
+export function useViewerSeriesList<
+  TData = Awaited<ReturnType<typeof viewerSeriesList>>,
+  TError = ErrorType<unknown>,
+>(
+  botId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof viewerSeriesList>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getViewerSeriesListQueryOptions(botId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Full series detail with seasons and episodes
+ */
+export const getViewerSeriesDetailUrl = (botId: number, seriesId: number) => {
+  return `/api/viewer/bots/${botId}/series/${seriesId}`;
+};
+
+export const viewerSeriesDetail = async (
+  botId: number,
+  seriesId: number,
+  options?: RequestInit,
+): Promise<ViewerSeriesDetail> => {
+  return customFetch<ViewerSeriesDetail>(
+    getViewerSeriesDetailUrl(botId, seriesId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getViewerSeriesDetailQueryKey = (
+  botId: number,
+  seriesId: number,
+) => {
+  return [`/api/viewer/bots/${botId}/series/${seriesId}`] as const;
+};
+
+export const getViewerSeriesDetailQueryOptions = <
+  TData = Awaited<ReturnType<typeof viewerSeriesDetail>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  botId: number,
+  seriesId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof viewerSeriesDetail>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getViewerSeriesDetailQueryKey(botId, seriesId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof viewerSeriesDetail>>
+  > = ({ signal }) =>
+    viewerSeriesDetail(botId, seriesId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!(botId && seriesId),
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof viewerSeriesDetail>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ViewerSeriesDetailQueryResult = NonNullable<
+  Awaited<ReturnType<typeof viewerSeriesDetail>>
+>;
+export type ViewerSeriesDetailQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Full series detail with seasons and episodes
+ */
+
+export function useViewerSeriesDetail<
+  TData = Awaited<ReturnType<typeof viewerSeriesDetail>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  botId: number,
+  seriesId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof viewerSeriesDetail>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getViewerSeriesDetailQueryOptions(
+    botId,
+    seriesId,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Search movies and series in the bot
+ */
+export const getViewerSearchUrl = (
+  botId: number,
+  params?: ViewerSearchParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/viewer/bots/${botId}/search?${stringifiedParams}`
+    : `/api/viewer/bots/${botId}/search`;
+};
+
+export const viewerSearch = async (
+  botId: number,
+  params?: ViewerSearchParams,
+  options?: RequestInit,
+): Promise<ViewerSearchResults> => {
+  return customFetch<ViewerSearchResults>(getViewerSearchUrl(botId, params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getViewerSearchQueryKey = (
+  botId: number,
+  params?: ViewerSearchParams,
+) => {
+  return [
+    `/api/viewer/bots/${botId}/search`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getViewerSearchQueryOptions = <
+  TData = Awaited<ReturnType<typeof viewerSearch>>,
+  TError = ErrorType<unknown>,
+>(
+  botId: number,
+  params?: ViewerSearchParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof viewerSearch>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getViewerSearchQueryKey(botId, params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof viewerSearch>>> = ({
+    signal,
+  }) => viewerSearch(botId, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!botId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof viewerSearch>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ViewerSearchQueryResult = NonNullable<
+  Awaited<ReturnType<typeof viewerSearch>>
+>;
+export type ViewerSearchQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Search movies and series in the bot
+ */
+
+export function useViewerSearch<
+  TData = Awaited<ReturnType<typeof viewerSearch>>,
+  TError = ErrorType<unknown>,
+>(
+  botId: number,
+  params?: ViewerSearchParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof viewerSearch>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getViewerSearchQueryOptions(botId, params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Viewer favorites with daily-limit context
+ */
+export const getViewerListFavoritesUrl = (botId: number) => {
+  return `/api/viewer/bots/${botId}/favorites`;
+};
+
+export const viewerListFavorites = async (
+  botId: number,
+  options?: RequestInit,
+): Promise<ViewerFavoritesBundle> => {
+  return customFetch<ViewerFavoritesBundle>(getViewerListFavoritesUrl(botId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getViewerListFavoritesQueryKey = (botId: number) => {
+  return [`/api/viewer/bots/${botId}/favorites`] as const;
+};
+
+export const getViewerListFavoritesQueryOptions = <
+  TData = Awaited<ReturnType<typeof viewerListFavorites>>,
+  TError = ErrorType<unknown>,
+>(
+  botId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof viewerListFavorites>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getViewerListFavoritesQueryKey(botId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof viewerListFavorites>>
+  > = ({ signal }) => viewerListFavorites(botId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!botId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof viewerListFavorites>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ViewerListFavoritesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof viewerListFavorites>>
+>;
+export type ViewerListFavoritesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Viewer favorites with daily-limit context
+ */
+
+export function useViewerListFavorites<
+  TData = Awaited<ReturnType<typeof viewerListFavorites>>,
+  TError = ErrorType<unknown>,
+>(
+  botId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof viewerListFavorites>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getViewerListFavoritesQueryOptions(botId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Add a favorite (free viewers limited to 10/day)
+ */
+export const getViewerToggleFavoriteUrl = (botId: number) => {
+  return `/api/viewer/bots/${botId}/favorites`;
+};
+
+export const viewerToggleFavorite = async (
+  botId: number,
+  toggleFavoriteRequest: ToggleFavoriteRequest,
+  options?: RequestInit,
+): Promise<ToggleFavoriteResult> => {
+  return customFetch<ToggleFavoriteResult>(getViewerToggleFavoriteUrl(botId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(toggleFavoriteRequest),
+  });
+};
+
+export const getViewerToggleFavoriteMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof viewerToggleFavorite>>,
+    TError,
+    { botId: number; data: BodyType<ToggleFavoriteRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof viewerToggleFavorite>>,
+  TError,
+  { botId: number; data: BodyType<ToggleFavoriteRequest> },
+  TContext
+> => {
+  const mutationKey = ["viewerToggleFavorite"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof viewerToggleFavorite>>,
+    { botId: number; data: BodyType<ToggleFavoriteRequest> }
+  > = (props) => {
+    const { botId, data } = props ?? {};
+
+    return viewerToggleFavorite(botId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ViewerToggleFavoriteMutationResult = NonNullable<
+  Awaited<ReturnType<typeof viewerToggleFavorite>>
+>;
+export type ViewerToggleFavoriteMutationBody = BodyType<ToggleFavoriteRequest>;
+export type ViewerToggleFavoriteMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Add a favorite (free viewers limited to 10/day)
+ */
+export const useViewerToggleFavorite = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof viewerToggleFavorite>>,
+    TError,
+    { botId: number; data: BodyType<ToggleFavoriteRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof viewerToggleFavorite>>,
+  TError,
+  { botId: number; data: BodyType<ToggleFavoriteRequest> },
+  TContext
+> => {
+  return useMutation(getViewerToggleFavoriteMutationOptions(options));
+};
+
+/**
+ * @summary Remove a favorite
+ */
+export const getViewerRemoveFavoriteUrl = (
+  botId: number,
+  itemType: FavoriteItemType,
+  itemId: number,
+) => {
+  return `/api/viewer/bots/${botId}/favorites/${itemType}/${itemId}`;
+};
+
+export const viewerRemoveFavorite = async (
+  botId: number,
+  itemType: FavoriteItemType,
+  itemId: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(
+    getViewerRemoveFavoriteUrl(botId, itemType, itemId),
+    {
+      ...options,
+      method: "DELETE",
+    },
+  );
+};
+
+export const getViewerRemoveFavoriteMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof viewerRemoveFavorite>>,
+    TError,
+    { botId: number; itemType: FavoriteItemType; itemId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof viewerRemoveFavorite>>,
+  TError,
+  { botId: number; itemType: FavoriteItemType; itemId: number },
+  TContext
+> => {
+  const mutationKey = ["viewerRemoveFavorite"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof viewerRemoveFavorite>>,
+    { botId: number; itemType: FavoriteItemType; itemId: number }
+  > = (props) => {
+    const { botId, itemType, itemId } = props ?? {};
+
+    return viewerRemoveFavorite(botId, itemType, itemId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ViewerRemoveFavoriteMutationResult = NonNullable<
+  Awaited<ReturnType<typeof viewerRemoveFavorite>>
+>;
+
+export type ViewerRemoveFavoriteMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Remove a favorite
+ */
+export const useViewerRemoveFavorite = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof viewerRemoveFavorite>>,
+    TError,
+    { botId: number; itemType: FavoriteItemType; itemId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof viewerRemoveFavorite>>,
+  TError,
+  { botId: number; itemType: FavoriteItemType; itemId: number },
+  TContext
+> => {
+  return useMutation(getViewerRemoveFavoriteMutationOptions(options));
+};
+
+/**
+ * @summary Update playback position for a movie or episode
+ */
+export const getViewerUpdateWatchHistoryUrl = (botId: number) => {
+  return `/api/viewer/bots/${botId}/watch-history`;
+};
+
+export const viewerUpdateWatchHistory = async (
+  botId: number,
+  updateWatchHistoryRequest: UpdateWatchHistoryRequest,
+  options?: RequestInit,
+): Promise<ViewerWatchHistoryEntry> => {
+  return customFetch<ViewerWatchHistoryEntry>(
+    getViewerUpdateWatchHistoryUrl(botId),
+    {
+      ...options,
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(updateWatchHistoryRequest),
+    },
+  );
+};
+
+export const getViewerUpdateWatchHistoryMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof viewerUpdateWatchHistory>>,
+    TError,
+    { botId: number; data: BodyType<UpdateWatchHistoryRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof viewerUpdateWatchHistory>>,
+  TError,
+  { botId: number; data: BodyType<UpdateWatchHistoryRequest> },
+  TContext
+> => {
+  const mutationKey = ["viewerUpdateWatchHistory"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof viewerUpdateWatchHistory>>,
+    { botId: number; data: BodyType<UpdateWatchHistoryRequest> }
+  > = (props) => {
+    const { botId, data } = props ?? {};
+
+    return viewerUpdateWatchHistory(botId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ViewerUpdateWatchHistoryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof viewerUpdateWatchHistory>>
+>;
+export type ViewerUpdateWatchHistoryMutationBody =
+  BodyType<UpdateWatchHistoryRequest>;
+export type ViewerUpdateWatchHistoryMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Update playback position for a movie or episode
+ */
+export const useViewerUpdateWatchHistory = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof viewerUpdateWatchHistory>>,
+    TError,
+    { botId: number; data: BodyType<UpdateWatchHistoryRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof viewerUpdateWatchHistory>>,
+  TError,
+  { botId: number; data: BodyType<UpdateWatchHistoryRequest> },
+  TContext
+> => {
+  return useMutation(getViewerUpdateWatchHistoryMutationOptions(options));
+};
+
+/**
+ * @summary Viewer profile (premium, level, watch history)
+ */
+export const getViewerProfileUrl = (botId: number) => {
+  return `/api/viewer/bots/${botId}/profile`;
+};
+
+export const viewerProfile = async (
+  botId: number,
+  options?: RequestInit,
+): Promise<ViewerProfile> => {
+  return customFetch<ViewerProfile>(getViewerProfileUrl(botId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getViewerProfileQueryKey = (botId: number) => {
+  return [`/api/viewer/bots/${botId}/profile`] as const;
+};
+
+export const getViewerProfileQueryOptions = <
+  TData = Awaited<ReturnType<typeof viewerProfile>>,
+  TError = ErrorType<unknown>,
+>(
+  botId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof viewerProfile>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getViewerProfileQueryKey(botId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof viewerProfile>>> = ({
+    signal,
+  }) => viewerProfile(botId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!botId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof viewerProfile>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ViewerProfileQueryResult = NonNullable<
+  Awaited<ReturnType<typeof viewerProfile>>
+>;
+export type ViewerProfileQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Viewer profile (premium, level, watch history)
+ */
+
+export function useViewerProfile<
+  TData = Awaited<ReturnType<typeof viewerProfile>>,
+  TError = ErrorType<unknown>,
+>(
+  botId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof viewerProfile>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getViewerProfileQueryOptions(botId, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

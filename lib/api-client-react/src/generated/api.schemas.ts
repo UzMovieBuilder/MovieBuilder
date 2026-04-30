@@ -419,6 +419,187 @@ export interface PaymentDecisionResult {
   bannedUntil?: string | null;
 }
 
+export type FavoriteItemType =
+  (typeof FavoriteItemType)[keyof typeof FavoriteItemType];
+
+export const FavoriteItemType = {
+  movie: "movie",
+  series: "series",
+} as const;
+
+export interface ViewerBrand {
+  botId: number;
+  name: string;
+  username: string;
+  logoUrl?: string | null;
+  slogan?: string | null;
+  accentColor?: string | null;
+  premiumPriceUzs: number;
+  hasSeries: boolean;
+}
+
+export interface ViewerMovieCard {
+  id: number;
+  title: string;
+  year?: number | null;
+  rating?: string | null;
+  durationMin?: number | null;
+  genres?: string[] | null;
+  posterUrl?: string | null;
+  videoQuality?: string | null;
+  isPremium: boolean;
+  viewsCount: number;
+}
+
+export interface ViewerSeriesCard {
+  id: number;
+  title: string;
+  year?: number | null;
+  rating?: string | null;
+  genres?: string[] | null;
+  posterUrl?: string | null;
+  isPremium: boolean;
+  isCompleted: boolean;
+  seasonsCount: number;
+  episodesCount: number;
+  viewsCount: number;
+}
+
+export interface ViewerPremiumStatus {
+  isActive: boolean;
+  endsAt?: string | null;
+  daysLeft?: number | null;
+}
+
+export interface ViewerHome {
+  premium: ViewerPremiumStatus;
+  bannerEnabled: boolean;
+  recommended: ViewerMovieCard[];
+  top: ViewerMovieCard[];
+  new: ViewerMovieCard[];
+  latestSeries: ViewerSeriesCard[];
+}
+
+export interface ViewerReview {
+  id: number;
+  viewerName: string;
+  rating: number;
+  text?: string | null;
+  createdAt: string;
+}
+
+export interface ViewerMovieDetail {
+  movie: Movie;
+  isFavorite: boolean;
+  /** True if movie is premium and viewer is not premium */
+  isLocked: boolean;
+  watchPositionSec?: number | null;
+  watchDurationSec?: number | null;
+  recommended: ViewerMovieCard[];
+  reviews: ViewerReview[];
+  averageRating?: string | null;
+  reviewsCount: number;
+}
+
+export type ViewerSeriesDetailSeasonsItem = {
+  season: SeriesSeason;
+  episodes: SeriesEpisode[];
+};
+
+export interface ViewerSeriesDetail {
+  series: Series;
+  isFavorite: boolean;
+  isLocked: boolean;
+  seasons: ViewerSeriesDetailSeasonsItem[];
+}
+
+export interface ViewerSearchResults {
+  movies: ViewerMovieCard[];
+  series: ViewerSeriesCard[];
+}
+
+export interface ViewerFavoritesBundle {
+  isPremium: boolean;
+  /** null = unlimited (premium) */
+  dailyLimit?: number | null;
+  usedToday: number;
+  movies: ViewerMovieCard[];
+  series: ViewerSeriesCard[];
+}
+
+export interface ToggleFavoriteRequest {
+  itemType: FavoriteItemType;
+  itemId: number;
+}
+
+export type ToggleFavoriteResultState =
+  (typeof ToggleFavoriteResultState)[keyof typeof ToggleFavoriteResultState];
+
+export const ToggleFavoriteResultState = {
+  added: "added",
+  limit_reached: "limit_reached",
+} as const;
+
+export interface ToggleFavoriteResult {
+  state: ToggleFavoriteResultState;
+  usedToday: number;
+  dailyLimit?: number | null;
+}
+
+export type UpdateWatchHistoryRequestItemType =
+  (typeof UpdateWatchHistoryRequestItemType)[keyof typeof UpdateWatchHistoryRequestItemType];
+
+export const UpdateWatchHistoryRequestItemType = {
+  movie: "movie",
+  episode: "episode",
+} as const;
+
+export interface UpdateWatchHistoryRequest {
+  itemType: UpdateWatchHistoryRequestItemType;
+  itemId: number;
+  /** @minimum 0 */
+  positionSeconds: number;
+  /** @minimum 0 */
+  durationSeconds?: number | null;
+  completed?: boolean | null;
+}
+
+export type ViewerWatchHistoryEntryItemType =
+  (typeof ViewerWatchHistoryEntryItemType)[keyof typeof ViewerWatchHistoryEntryItemType];
+
+export const ViewerWatchHistoryEntryItemType = {
+  movie: "movie",
+  episode: "episode",
+} as const;
+
+export interface ViewerWatchHistoryEntry {
+  id: number;
+  itemType: ViewerWatchHistoryEntryItemType;
+  itemId: number;
+  title: string;
+  posterUrl?: string | null;
+  positionSeconds: number;
+  durationSeconds?: number | null;
+  completed: boolean;
+  updatedAt: string;
+}
+
+export interface ViewerProfile {
+  telegramId: string;
+  firstName?: string | null;
+  lastName?: string | null;
+  username?: string | null;
+  avatarUrl?: string | null;
+  premium: ViewerPremiumStatus;
+  /** 1-99 derived from totalWatched */
+  level: number;
+  xp: number;
+  xpToNext: number;
+  totalWatched: number;
+  totalFavorites: number;
+  recentHistory: ViewerWatchHistoryEntry[];
+}
+
 export type ListAdminPaymentsParams = {
   status?: ListAdminPaymentsStatus;
   /**
@@ -449,4 +630,18 @@ export type TmdbSearchKind =
 export const TmdbSearchKind = {
   movie: "movie",
   tv: "tv",
+} as const;
+
+export type ViewerSearchParams = {
+  q?: string;
+  kind?: ViewerSearchKind;
+};
+
+export type ViewerSearchKind =
+  (typeof ViewerSearchKind)[keyof typeof ViewerSearchKind];
+
+export const ViewerSearchKind = {
+  all: "all",
+  movie: "movie",
+  series: "series",
 } as const;
