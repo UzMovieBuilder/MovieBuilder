@@ -338,6 +338,106 @@ export interface UpdateEpisodeRequest {
   posterUrl?: string | null;
 }
 
+export type PaymentDuration =
+  (typeof PaymentDuration)[keyof typeof PaymentDuration];
+
+export const PaymentDuration = {
+  "1m": "1m",
+  "3m": "3m",
+  "6m": "6m",
+  "12m": "12m",
+} as const;
+
+export type PaymentStatus = (typeof PaymentStatus)[keyof typeof PaymentStatus];
+
+export const PaymentStatus = {
+  pending: "pending",
+  approved: "approved",
+  rejected: "rejected",
+  fake: "fake",
+} as const;
+
+export interface Payment {
+  id: number;
+  botId: number;
+  viewerId: number;
+  amountUzs: number;
+  duration: PaymentDuration;
+  screenshotFileId?: string | null;
+  status: PaymentStatus;
+  rejectReason?: string | null;
+  decidedByTelegramId?: string | null;
+  decidedAt?: string | null;
+  createdAt: string;
+}
+
+export interface PaymentWithContext {
+  payment: Payment;
+  botUsername: string;
+  botName: string;
+  viewerTelegramId: string;
+  viewerUsername?: string | null;
+  viewerFirstName?: string | null;
+}
+
+export interface CreatePaymentRequest {
+  botId: number;
+  /** Telegram numeric id of the viewer */
+  viewerTelegramId: string;
+  viewerUsername?: string | null;
+  viewerFirstName?: string | null;
+  viewerLastName?: string | null;
+  /** @minimum 1000 */
+  amountUzs: number;
+  duration: PaymentDuration;
+  screenshotFileId?: string | null;
+}
+
+export interface RejectPaymentRequest {
+  /**
+   * @minLength 1
+   * @maxLength 500
+   */
+  reason: string;
+}
+
+export interface PremiumSubscription {
+  id: number;
+  botId: number;
+  viewerId: number;
+  paymentId?: number | null;
+  duration: PaymentDuration;
+  priceUzs: number;
+  startsAt: string;
+  endsAt: string;
+  createdAt: string;
+}
+
+export interface PaymentDecisionResult {
+  payment: Payment;
+  subscription?: PremiumSubscription | null;
+  bannedUntil?: string | null;
+}
+
+export type ListAdminPaymentsParams = {
+  status?: ListAdminPaymentsStatus;
+  /**
+   * @minimum 1
+   * @maximum 200
+   */
+  limit?: number;
+};
+
+export type ListAdminPaymentsStatus =
+  (typeof ListAdminPaymentsStatus)[keyof typeof ListAdminPaymentsStatus];
+
+export const ListAdminPaymentsStatus = {
+  pending: "pending",
+  approved: "approved",
+  rejected: "rejected",
+  fake: "fake",
+} as const;
+
 export type TmdbSearchParams = {
   q: string;
   kind?: TmdbSearchKind;

@@ -113,6 +113,36 @@ function welcomeKeyboard() {
   ]);
 }
 
+function supportBotUsername(): string {
+  return (
+    process.env.SUPPORT_BOT_USERNAME?.replace(/^@/, "") ?? "MovieBuilderSupport_Bot"
+  );
+}
+
+function premiumKeyboard(runtime: BotRuntime, kind: "movie" | "series", id: number) {
+  // Deep-link to support bot with payload identifying bot+content for the
+  // payment flow. Support bot will read it via /start <payload>.
+  const payload = `pay_${runtime.row.id}_${kind}_${id}`;
+  const url = `https://t.me/${supportBotUsername()}?start=${payload}`;
+  return Markup.inlineKeyboard([
+    [Markup.button.url("💳 To'lov qilish", url)],
+  ]);
+}
+
+function premiumMessage(runtime: BotRuntime): string {
+  const price = runtime.row.premiumPriceUzs;
+  return [
+    "🔒 Bu kontent Premium.",
+    "",
+    `Narxi: ${price.toLocaleString("uz-UZ")} UZS / 1 oy`,
+    "",
+    "💳 Karta: <code>9860 1766 0919 4467</code>",
+    "MovieBuilder rasmiy kartasi",
+    "",
+    "Pul o'tkazgach, skrinshot yuborish uchun pastdagi tugmani bosing.",
+  ].join("\n");
+}
+
 async function ensureSubscribed(
   ctx: Context,
   runtime: BotRuntime,
@@ -305,7 +335,10 @@ async function handleWatchMovie(ctx: Context, runtime: BotRuntime, movieId: numb
   }
   if (m.isPremium) {
     await ctx.answerCbQuery();
-    await ctx.reply("🔒 Bu kontent Premium. To'lov tizimi tez orada ulanadi.");
+    await ctx.reply(premiumMessage(runtime), {
+      parse_mode: "HTML",
+      ...premiumKeyboard(runtime, "movie", m.id),
+    });
     return;
   }
   if (!m.videoFileId) {
@@ -430,7 +463,10 @@ async function handleWatchEpisode(ctx: Context, runtime: BotRuntime, episodeId: 
   }
   if (s.isPremium) {
     await ctx.answerCbQuery();
-    await ctx.reply("🔒 Bu serial Premium. To'lov tizimi tez orada ulanadi.");
+    await ctx.reply(premiumMessage(runtime), {
+      parse_mode: "HTML",
+      ...premiumKeyboard(runtime, "series", s.id),
+    });
     return;
   }
   if (!ep.videoFileId) {

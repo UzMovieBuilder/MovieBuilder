@@ -458,6 +458,139 @@ paths:
         "204":
           description: Deleted
 
+  /payments:
+    post:
+      operationId: createPayment
+      tags: [payments]
+      summary: |
+        Create a new pending payment from a viewer (called by the support bot
+        after the viewer submits a HUMO transfer screenshot).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreatePaymentRequest" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Payment" }
+        "403":
+          description: Viewer is currently banned
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+
+  /admin/payments:
+    get:
+      operationId: listAdminPayments
+      tags: [payments]
+      summary: List payments (admin/founder only). Filter by status.
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pending, approved, rejected, fake]
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+      responses:
+        "200":
+          description: Payments
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PaymentWithContext" }
+
+  /admin/payments/{paymentId}/approve:
+    parameters:
+      - name: paymentId
+        in: path
+        required: true
+        schema: { type: integer }
+    post:
+      operationId: approvePayment
+      tags: [payments]
+      summary: |
+        Approve a pending payment. Atomically marks status=approved, creates a
+        premium_subscription row, and updates bot_viewers.premium_until.
+      responses:
+        "200":
+          description: Approved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaymentDecisionResult" }
+
+  /admin/payments/{paymentId}/reject:
+    parameters:
+      - name: paymentId
+        in: path
+        required: true
+        schema: { type: integer }
+    post:
+      operationId: rejectPayment
+      tags: [payments]
+      summary: Reject a pending payment with a free-text reason.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RejectPaymentRequest" }
+      responses:
+        "200":
+          description: Rejected
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Payment" }
+
+  /admin/payments/{paymentId}/mark-fake:
+    parameters:
+      - name: paymentId
+        in: path
+        required: true
+        schema: { type: integer }
+    post:
+      operationId: markPaymentFake
+      tags: [payments]
+      summary: |
+        Mark a payment as a fake screenshot. Bans the viewer for 30 days from
+        this bot and marks the payment status=fake.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RejectPaymentRequest" }
+      responses:
+        "200":
+          description: Marked fake
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaymentDecisionResult" }
+
+  /bots/{botId}/payments:
+    parameters:
+      - name: botId
+        in: path
+        required: true
+        schema: { type: integer }
+    get:
+      operationId: listBotPayments
+      tags: [payments]
+      summary: List payment history for a bot (owner sees own bot only).
+      responses:
+        "200":
+          description: Payments
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Payment" }
+
   /tmdb/search:
     get:
       operationId: tmdbSearch
@@ -899,3 +1032,82 @@ components:
         videoFileId: { type: string, nullable: true }
         durationMin: { type: integer, nullable: true }
         posterUrl: { type: string, nullable: true }
+
+    PaymentDuration:
+      type: string
+      enum: [1m, 3m, 6m, 12m]
+
+    PaymentStatus:
+      type: string
+      enum: [pending, approved, rejected, fake]
+
+    Payment:
+      type: object
+      properties:
+        id: { type: integer }
+        botId: { type: integer }
+        viewerId: { type: integer }
+        amountUzs: { type: integer }
+        duration: { $ref: "#/components/schemas/PaymentDuration" }
+        screenshotFileId: { type: string, nullable: true }
+        status: { $ref: "#/components/schemas/PaymentStatus" }
+        rejectReason: { type: string, nullable: true }
+        decidedByTelegramId: { type: string, nullable: true }
+        decidedAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+      required: [id, botId, viewerId, amountUzs, duration, status, createdAt]
+
+    PaymentWithContext:
+      type: object
+      properties:
+        payment: { $ref: "#/components/schemas/Payment" }
+        botUsername: { type: string }
+        botName: { type: string }
+        viewerTelegramId: { type: string }
+        viewerUsername: { type: string, nullable: true }
+        viewerFirstName: { type: string, nullable: true }
+      required: [payment, botUsername, botName, viewerTelegramId]
+
+    CreatePaymentRequest:
+      type: object
+      properties:
+        botId: { type: integer }
+        viewerTelegramId: { type: string, description: "Telegram numeric id of the viewer" }
+        viewerUsername: { type: string, nullable: true }
+        viewerFirstName: { type: string, nullable: true }
+        viewerLastName: { type: string, nullable: true }
+        amountUzs: { type: integer, minimum: 1000 }
+        duration: { $ref: "#/components/schemas/PaymentDuration" }
+        screenshotFileId: { type: string, nullable: true }
+      required: [botId, viewerTelegramId, amountUzs, duration]
+
+    RejectPaymentRequest:
+      type: object
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 500 }
+      required: [reason]
+
+    PremiumSubscription:
+      type: object
+      properties:
+        id: { type: integer }
+        botId: { type: integer }
+        viewerId: { type: integer }
+        paymentId: { type: integer, nullable: true }
+        duration: { $ref: "#/components/schemas/PaymentDuration" }
+        priceUzs: { type: integer }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+      required: [id, botId, viewerId, duration, priceUzs, startsAt, endsAt, createdAt]
+
+    PaymentDecisionResult:
+      type: object
+      properties:
+        payment: { $ref: "#/components/schemas/Payment" }
+        subscription:
+          allOf:
+            - { $ref: "#/components/schemas/PremiumSubscription" }
+          nullable: true
+        bannedUntil: { type: string, format: date-time, nullable: true }
+      required: [payment]

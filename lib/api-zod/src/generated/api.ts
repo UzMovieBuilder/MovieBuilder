@@ -575,6 +575,196 @@ export const DeleteEpisodeParams = zod.object({
 });
 
 /**
+ * @summary Create a new pending payment from a viewer (called by the support bot
+after the viewer submits a HUMO transfer screenshot).
+
+ */
+export const createPaymentBodyAmountUzsMin = 1000;
+
+export const CreatePaymentBody = zod.object({
+  botId: zod.number(),
+  viewerTelegramId: zod.string().describe("Telegram numeric id of the viewer"),
+  viewerUsername: zod.string().nullish(),
+  viewerFirstName: zod.string().nullish(),
+  viewerLastName: zod.string().nullish(),
+  amountUzs: zod.number().min(createPaymentBodyAmountUzsMin),
+  duration: zod.enum(["1m", "3m", "6m", "12m"]),
+  screenshotFileId: zod.string().nullish(),
+});
+
+/**
+ * @summary List payments (admin/founder only). Filter by status.
+ */
+export const listAdminPaymentsQueryLimitDefault = 50;
+export const listAdminPaymentsQueryLimitMax = 200;
+
+export const ListAdminPaymentsQueryParams = zod.object({
+  status: zod.enum(["pending", "approved", "rejected", "fake"]).optional(),
+  limit: zod.coerce
+    .number()
+    .min(1)
+    .max(listAdminPaymentsQueryLimitMax)
+    .default(listAdminPaymentsQueryLimitDefault),
+});
+
+export const ListAdminPaymentsResponseItem = zod.object({
+  payment: zod.object({
+    id: zod.number(),
+    botId: zod.number(),
+    viewerId: zod.number(),
+    amountUzs: zod.number(),
+    duration: zod.enum(["1m", "3m", "6m", "12m"]),
+    screenshotFileId: zod.string().nullish(),
+    status: zod.enum(["pending", "approved", "rejected", "fake"]),
+    rejectReason: zod.string().nullish(),
+    decidedByTelegramId: zod.string().nullish(),
+    decidedAt: zod.coerce.date().nullish(),
+    createdAt: zod.coerce.date(),
+  }),
+  botUsername: zod.string(),
+  botName: zod.string(),
+  viewerTelegramId: zod.string(),
+  viewerUsername: zod.string().nullish(),
+  viewerFirstName: zod.string().nullish(),
+});
+export const ListAdminPaymentsResponse = zod.array(
+  ListAdminPaymentsResponseItem,
+);
+
+/**
+ * @summary Approve a pending payment. Atomically marks status=approved, creates a
+premium_subscription row, and updates bot_viewers.premium_until.
+
+ */
+export const ApprovePaymentParams = zod.object({
+  paymentId: zod.coerce.number(),
+});
+
+export const ApprovePaymentResponse = zod.object({
+  payment: zod.object({
+    id: zod.number(),
+    botId: zod.number(),
+    viewerId: zod.number(),
+    amountUzs: zod.number(),
+    duration: zod.enum(["1m", "3m", "6m", "12m"]),
+    screenshotFileId: zod.string().nullish(),
+    status: zod.enum(["pending", "approved", "rejected", "fake"]),
+    rejectReason: zod.string().nullish(),
+    decidedByTelegramId: zod.string().nullish(),
+    decidedAt: zod.coerce.date().nullish(),
+    createdAt: zod.coerce.date(),
+  }),
+  subscription: zod
+    .object({
+      id: zod.number(),
+      botId: zod.number(),
+      viewerId: zod.number(),
+      paymentId: zod.number().nullish(),
+      duration: zod.enum(["1m", "3m", "6m", "12m"]),
+      priceUzs: zod.number(),
+      startsAt: zod.coerce.date(),
+      endsAt: zod.coerce.date(),
+      createdAt: zod.coerce.date(),
+    })
+    .nullish(),
+  bannedUntil: zod.coerce.date().nullish(),
+});
+
+/**
+ * @summary Reject a pending payment with a free-text reason.
+ */
+export const RejectPaymentParams = zod.object({
+  paymentId: zod.coerce.number(),
+});
+
+export const rejectPaymentBodyReasonMax = 500;
+
+export const RejectPaymentBody = zod.object({
+  reason: zod.string().min(1).max(rejectPaymentBodyReasonMax),
+});
+
+export const RejectPaymentResponse = zod.object({
+  id: zod.number(),
+  botId: zod.number(),
+  viewerId: zod.number(),
+  amountUzs: zod.number(),
+  duration: zod.enum(["1m", "3m", "6m", "12m"]),
+  screenshotFileId: zod.string().nullish(),
+  status: zod.enum(["pending", "approved", "rejected", "fake"]),
+  rejectReason: zod.string().nullish(),
+  decidedByTelegramId: zod.string().nullish(),
+  decidedAt: zod.coerce.date().nullish(),
+  createdAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Mark a payment as a fake screenshot. Bans the viewer for 30 days from
+this bot and marks the payment status=fake.
+
+ */
+export const MarkPaymentFakeParams = zod.object({
+  paymentId: zod.coerce.number(),
+});
+
+export const markPaymentFakeBodyReasonMax = 500;
+
+export const MarkPaymentFakeBody = zod.object({
+  reason: zod.string().min(1).max(markPaymentFakeBodyReasonMax),
+});
+
+export const MarkPaymentFakeResponse = zod.object({
+  payment: zod.object({
+    id: zod.number(),
+    botId: zod.number(),
+    viewerId: zod.number(),
+    amountUzs: zod.number(),
+    duration: zod.enum(["1m", "3m", "6m", "12m"]),
+    screenshotFileId: zod.string().nullish(),
+    status: zod.enum(["pending", "approved", "rejected", "fake"]),
+    rejectReason: zod.string().nullish(),
+    decidedByTelegramId: zod.string().nullish(),
+    decidedAt: zod.coerce.date().nullish(),
+    createdAt: zod.coerce.date(),
+  }),
+  subscription: zod
+    .object({
+      id: zod.number(),
+      botId: zod.number(),
+      viewerId: zod.number(),
+      paymentId: zod.number().nullish(),
+      duration: zod.enum(["1m", "3m", "6m", "12m"]),
+      priceUzs: zod.number(),
+      startsAt: zod.coerce.date(),
+      endsAt: zod.coerce.date(),
+      createdAt: zod.coerce.date(),
+    })
+    .nullish(),
+  bannedUntil: zod.coerce.date().nullish(),
+});
+
+/**
+ * @summary List payment history for a bot (owner sees own bot only).
+ */
+export const ListBotPaymentsParams = zod.object({
+  botId: zod.coerce.number(),
+});
+
+export const ListBotPaymentsResponseItem = zod.object({
+  id: zod.number(),
+  botId: zod.number(),
+  viewerId: zod.number(),
+  amountUzs: zod.number(),
+  duration: zod.enum(["1m", "3m", "6m", "12m"]),
+  screenshotFileId: zod.string().nullish(),
+  status: zod.enum(["pending", "approved", "rejected", "fake"]),
+  rejectReason: zod.string().nullish(),
+  decidedByTelegramId: zod.string().nullish(),
+  decidedAt: zod.coerce.date().nullish(),
+  createdAt: zod.coerce.date(),
+});
+export const ListBotPaymentsResponse = zod.array(ListBotPaymentsResponseItem);
+
+/**
  * @summary Search movies and series in TMDB
  */
 export const tmdbSearchQueryKindDefault = `movie`;

@@ -5,7 +5,6 @@ import { botsTable } from "./bots";
 
 export const supportTicketsTable = pgTable("support_tickets", {
   id: serial("id").primaryKey(),
-  ticketNumber: integer("ticket_number").notNull().unique(),
   userType: varchar("user_type", { length: 16 }).notNull(),
   userTelegramId: bigint("user_telegram_id", { mode: "bigint" }).notNull(),
   userUsername: text("user_username"),

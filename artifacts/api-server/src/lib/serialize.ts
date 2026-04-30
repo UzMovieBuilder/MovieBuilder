@@ -6,6 +6,8 @@ import type {
   Series,
   SeriesSeason,
   SeriesEpisode,
+  Payment,
+  PremiumSubscription,
 } from "@workspace/db";
 
 export function serializeOwner(o: Owner) {
@@ -123,5 +125,35 @@ export function serializeEpisode(e: SeriesEpisode) {
     posterFileId: e.posterFileId,
     posterUrl: e.posterUrl,
     createdAt: e.createdAt.toISOString(),
+  };
+}
+
+export function serializePayment(p: Payment) {
+  return {
+    id: p.id,
+    botId: p.botId,
+    viewerId: p.viewerId,
+    amountUzs: p.amountUzs,
+    duration: p.duration as "1m" | "3m" | "6m" | "12m",
+    screenshotFileId: p.screenshotFileId,
+    status: p.status as "pending" | "approved" | "rejected" | "fake",
+    rejectReason: p.rejectReason,
+    decidedByTelegramId: p.decidedByTelegramId ? p.decidedByTelegramId.toString() : null,
+    decidedAt: p.decidedAt ? p.decidedAt.toISOString() : null,
+    createdAt: p.createdAt.toISOString(),
+  };
+}
+
+export function serializePremiumSubscription(s: PremiumSubscription) {
+  return {
+    id: s.id,
+    botId: s.botId,
+    viewerId: s.viewerId,
+    paymentId: s.paymentId,
+    duration: s.duration as "1m" | "3m" | "6m" | "12m",
+    priceUzs: s.priceUzs,
+    startsAt: s.startsAt.toISOString(),
+    endsAt: s.endsAt.toISOString(),
+    createdAt: s.createdAt.toISOString(),
   };
 }

@@ -24,13 +24,19 @@ import type {
   CreateBotRequest,
   CreateEpisodeRequest,
   CreateMovieRequest,
+  CreatePaymentRequest,
   CreateSeasonRequest,
   CreateSeriesRequest,
   ErrorResponse,
   HealthStatus,
+  ListAdminPaymentsParams,
   Movie,
   Owner,
   OwnerAuthRequest,
+  Payment,
+  PaymentDecisionResult,
+  PaymentWithContext,
+  RejectPaymentRequest,
   Series,
   SeriesDetail,
   SeriesEpisode,
@@ -2215,6 +2221,546 @@ export const useDeleteEpisode = <
 > => {
   return useMutation(getDeleteEpisodeMutationOptions(options));
 };
+
+/**
+ * @summary Create a new pending payment from a viewer (called by the support bot
+after the viewer submits a HUMO transfer screenshot).
+
+ */
+export const getCreatePaymentUrl = () => {
+  return `/api/payments`;
+};
+
+export const createPayment = async (
+  createPaymentRequest: CreatePaymentRequest,
+  options?: RequestInit,
+): Promise<Payment> => {
+  return customFetch<Payment>(getCreatePaymentUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createPaymentRequest),
+  });
+};
+
+export const getCreatePaymentMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createPayment>>,
+    TError,
+    { data: BodyType<CreatePaymentRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createPayment>>,
+  TError,
+  { data: BodyType<CreatePaymentRequest> },
+  TContext
+> => {
+  const mutationKey = ["createPayment"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createPayment>>,
+    { data: BodyType<CreatePaymentRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createPayment(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreatePaymentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createPayment>>
+>;
+export type CreatePaymentMutationBody = BodyType<CreatePaymentRequest>;
+export type CreatePaymentMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Create a new pending payment from a viewer (called by the support bot
+after the viewer submits a HUMO transfer screenshot).
+
+ */
+export const useCreatePayment = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createPayment>>,
+    TError,
+    { data: BodyType<CreatePaymentRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createPayment>>,
+  TError,
+  { data: BodyType<CreatePaymentRequest> },
+  TContext
+> => {
+  return useMutation(getCreatePaymentMutationOptions(options));
+};
+
+/**
+ * @summary List payments (admin/founder only). Filter by status.
+ */
+export const getListAdminPaymentsUrl = (params?: ListAdminPaymentsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/admin/payments?${stringifiedParams}`
+    : `/api/admin/payments`;
+};
+
+export const listAdminPayments = async (
+  params?: ListAdminPaymentsParams,
+  options?: RequestInit,
+): Promise<PaymentWithContext[]> => {
+  return customFetch<PaymentWithContext[]>(getListAdminPaymentsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListAdminPaymentsQueryKey = (
+  params?: ListAdminPaymentsParams,
+) => {
+  return [`/api/admin/payments`, ...(params ? [params] : [])] as const;
+};
+
+export const getListAdminPaymentsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listAdminPayments>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListAdminPaymentsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listAdminPayments>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListAdminPaymentsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listAdminPayments>>
+  > = ({ signal }) => listAdminPayments(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listAdminPayments>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListAdminPaymentsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listAdminPayments>>
+>;
+export type ListAdminPaymentsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List payments (admin/founder only). Filter by status.
+ */
+
+export function useListAdminPayments<
+  TData = Awaited<ReturnType<typeof listAdminPayments>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListAdminPaymentsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listAdminPayments>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListAdminPaymentsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Approve a pending payment. Atomically marks status=approved, creates a
+premium_subscription row, and updates bot_viewers.premium_until.
+
+ */
+export const getApprovePaymentUrl = (paymentId: number) => {
+  return `/api/admin/payments/${paymentId}/approve`;
+};
+
+export const approvePayment = async (
+  paymentId: number,
+  options?: RequestInit,
+): Promise<PaymentDecisionResult> => {
+  return customFetch<PaymentDecisionResult>(getApprovePaymentUrl(paymentId), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getApprovePaymentMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof approvePayment>>,
+    TError,
+    { paymentId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof approvePayment>>,
+  TError,
+  { paymentId: number },
+  TContext
+> => {
+  const mutationKey = ["approvePayment"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof approvePayment>>,
+    { paymentId: number }
+  > = (props) => {
+    const { paymentId } = props ?? {};
+
+    return approvePayment(paymentId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ApprovePaymentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof approvePayment>>
+>;
+
+export type ApprovePaymentMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Approve a pending payment. Atomically marks status=approved, creates a
+premium_subscription row, and updates bot_viewers.premium_until.
+
+ */
+export const useApprovePayment = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof approvePayment>>,
+    TError,
+    { paymentId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof approvePayment>>,
+  TError,
+  { paymentId: number },
+  TContext
+> => {
+  return useMutation(getApprovePaymentMutationOptions(options));
+};
+
+/**
+ * @summary Reject a pending payment with a free-text reason.
+ */
+export const getRejectPaymentUrl = (paymentId: number) => {
+  return `/api/admin/payments/${paymentId}/reject`;
+};
+
+export const rejectPayment = async (
+  paymentId: number,
+  rejectPaymentRequest: RejectPaymentRequest,
+  options?: RequestInit,
+): Promise<Payment> => {
+  return customFetch<Payment>(getRejectPaymentUrl(paymentId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(rejectPaymentRequest),
+  });
+};
+
+export const getRejectPaymentMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof rejectPayment>>,
+    TError,
+    { paymentId: number; data: BodyType<RejectPaymentRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof rejectPayment>>,
+  TError,
+  { paymentId: number; data: BodyType<RejectPaymentRequest> },
+  TContext
+> => {
+  const mutationKey = ["rejectPayment"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof rejectPayment>>,
+    { paymentId: number; data: BodyType<RejectPaymentRequest> }
+  > = (props) => {
+    const { paymentId, data } = props ?? {};
+
+    return rejectPayment(paymentId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RejectPaymentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof rejectPayment>>
+>;
+export type RejectPaymentMutationBody = BodyType<RejectPaymentRequest>;
+export type RejectPaymentMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Reject a pending payment with a free-text reason.
+ */
+export const useRejectPayment = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof rejectPayment>>,
+    TError,
+    { paymentId: number; data: BodyType<RejectPaymentRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof rejectPayment>>,
+  TError,
+  { paymentId: number; data: BodyType<RejectPaymentRequest> },
+  TContext
+> => {
+  return useMutation(getRejectPaymentMutationOptions(options));
+};
+
+/**
+ * @summary Mark a payment as a fake screenshot. Bans the viewer for 30 days from
+this bot and marks the payment status=fake.
+
+ */
+export const getMarkPaymentFakeUrl = (paymentId: number) => {
+  return `/api/admin/payments/${paymentId}/mark-fake`;
+};
+
+export const markPaymentFake = async (
+  paymentId: number,
+  rejectPaymentRequest: RejectPaymentRequest,
+  options?: RequestInit,
+): Promise<PaymentDecisionResult> => {
+  return customFetch<PaymentDecisionResult>(getMarkPaymentFakeUrl(paymentId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(rejectPaymentRequest),
+  });
+};
+
+export const getMarkPaymentFakeMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof markPaymentFake>>,
+    TError,
+    { paymentId: number; data: BodyType<RejectPaymentRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof markPaymentFake>>,
+  TError,
+  { paymentId: number; data: BodyType<RejectPaymentRequest> },
+  TContext
+> => {
+  const mutationKey = ["markPaymentFake"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof markPaymentFake>>,
+    { paymentId: number; data: BodyType<RejectPaymentRequest> }
+  > = (props) => {
+    const { paymentId, data } = props ?? {};
+
+    return markPaymentFake(paymentId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type MarkPaymentFakeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof markPaymentFake>>
+>;
+export type MarkPaymentFakeMutationBody = BodyType<RejectPaymentRequest>;
+export type MarkPaymentFakeMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Mark a payment as a fake screenshot. Bans the viewer for 30 days from
+this bot and marks the payment status=fake.
+
+ */
+export const useMarkPaymentFake = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof markPaymentFake>>,
+    TError,
+    { paymentId: number; data: BodyType<RejectPaymentRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof markPaymentFake>>,
+  TError,
+  { paymentId: number; data: BodyType<RejectPaymentRequest> },
+  TContext
+> => {
+  return useMutation(getMarkPaymentFakeMutationOptions(options));
+};
+
+/**
+ * @summary List payment history for a bot (owner sees own bot only).
+ */
+export const getListBotPaymentsUrl = (botId: number) => {
+  return `/api/bots/${botId}/payments`;
+};
+
+export const listBotPayments = async (
+  botId: number,
+  options?: RequestInit,
+): Promise<Payment[]> => {
+  return customFetch<Payment[]>(getListBotPaymentsUrl(botId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListBotPaymentsQueryKey = (botId: number) => {
+  return [`/api/bots/${botId}/payments`] as const;
+};
+
+export const getListBotPaymentsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listBotPayments>>,
+  TError = ErrorType<unknown>,
+>(
+  botId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listBotPayments>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListBotPaymentsQueryKey(botId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listBotPayments>>> = ({
+    signal,
+  }) => listBotPayments(botId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!botId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listBotPayments>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListBotPaymentsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listBotPayments>>
+>;
+export type ListBotPaymentsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List payment history for a bot (owner sees own bot only).
+ */
+
+export function useListBotPayments<
+  TData = Awaited<ReturnType<typeof listBotPayments>>,
+  TError = ErrorType<unknown>,
+>(
+  botId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listBotPayments>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListBotPaymentsQueryOptions(botId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary Search movies and series in TMDB
