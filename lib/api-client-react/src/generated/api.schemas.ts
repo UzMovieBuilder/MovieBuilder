@@ -158,6 +158,186 @@ export interface TmdbTvDetails {
   isCompleted?: boolean | null;
 }
 
+export interface Movie {
+  id: number;
+  botId: number;
+  title: string;
+  description?: string | null;
+  year?: number | null;
+  country?: string | null;
+  language?: string | null;
+  durationMin?: number | null;
+  genres?: string[] | null;
+  /** Numeric value as string (decimal) */
+  rating?: string | null;
+  tmdbId?: number | null;
+  posterFileId?: string | null;
+  posterUrl?: string | null;
+  trailerUrl?: string | null;
+  videoFileId?: string | null;
+  videoQuality?: string | null;
+  isPremium: boolean;
+  isPremiumLockedByOwner: boolean;
+  viewsCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * Provide either a `tmdbId` (server pulls metadata from TMDB) or a manual
+`title`. Any explicit field overrides the TMDB import.
+
+ */
+export interface CreateMovieRequest {
+  tmdbId?: number | null;
+  title?: string | null;
+  description?: string | null;
+  year?: number | null;
+  country?: string | null;
+  language?: string | null;
+  durationMin?: number | null;
+  genres?: string[] | null;
+  rating?: number | null;
+  posterUrl?: string | null;
+  trailerUrl?: string | null;
+  /** Telegram video file_id */
+  videoFileId?: string | null;
+  videoQuality?: string | null;
+  isPremium?: boolean | null;
+  isPremiumLockedByOwner?: boolean | null;
+}
+
+export interface UpdateMovieRequest {
+  title?: string;
+  description?: string | null;
+  year?: number | null;
+  country?: string | null;
+  language?: string | null;
+  durationMin?: number | null;
+  genres?: string[] | null;
+  rating?: number | null;
+  posterUrl?: string | null;
+  trailerUrl?: string | null;
+  videoFileId?: string | null;
+  videoQuality?: string | null;
+  isPremium?: boolean;
+  isPremiumLockedByOwner?: boolean;
+}
+
+export interface Series {
+  id: number;
+  botId: number;
+  title: string;
+  description?: string | null;
+  year?: number | null;
+  country?: string | null;
+  language?: string | null;
+  genres?: string[] | null;
+  rating?: string | null;
+  tmdbId?: number | null;
+  posterFileId?: string | null;
+  posterUrl?: string | null;
+  isPremium: boolean;
+  isCompleted: boolean;
+  nextEpisodeAt?: string | null;
+  viewsCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SeriesSeason {
+  id: number;
+  seriesId: number;
+  seasonNumber: number;
+  title?: string | null;
+  posterFileId?: string | null;
+  posterUrl?: string | null;
+  createdAt: string;
+}
+
+export interface SeriesEpisode {
+  id: number;
+  seasonId: number;
+  episodeNumber: number;
+  title?: string | null;
+  videoFileId?: string | null;
+  durationMin?: number | null;
+  posterFileId?: string | null;
+  posterUrl?: string | null;
+  createdAt: string;
+}
+
+export type SeriesDetailSeasonsItem = {
+  season: SeriesSeason;
+  episodes: SeriesEpisode[];
+};
+
+export interface SeriesDetail {
+  series: Series;
+  seasons: SeriesDetailSeasonsItem[];
+}
+
+export interface CreateSeriesRequest {
+  tmdbId?: number | null;
+  title?: string | null;
+  description?: string | null;
+  year?: number | null;
+  country?: string | null;
+  language?: string | null;
+  genres?: string[] | null;
+  rating?: number | null;
+  posterUrl?: string | null;
+  isPremium?: boolean | null;
+  isCompleted?: boolean | null;
+}
+
+export interface UpdateSeriesRequest {
+  title?: string;
+  description?: string | null;
+  year?: number | null;
+  country?: string | null;
+  language?: string | null;
+  genres?: string[] | null;
+  rating?: number | null;
+  posterUrl?: string | null;
+  isPremium?: boolean;
+  isCompleted?: boolean;
+  nextEpisodeAt?: string | null;
+}
+
+export interface CreateSeasonRequest {
+  /** @minimum 0 */
+  seasonNumber: number;
+  title?: string | null;
+  posterUrl?: string | null;
+}
+
+export interface CreateEpisodeRequest {
+  /** @minimum 0 */
+  episodeNumber: number;
+  title?: string | null;
+  videoFileId?: string | null;
+  durationMin?: number | null;
+  posterUrl?: string | null;
+}
+
+export interface BulkCreateEpisodesRequest {
+  /**
+   * @minItems 1
+   * @maxItems 200
+   */
+  episodes: CreateEpisodeRequest[];
+}
+
+export interface UpdateEpisodeRequest {
+  /** @minimum 0 */
+  episodeNumber?: number;
+  title?: string | null;
+  videoFileId?: string | null;
+  durationMin?: number | null;
+  posterUrl?: string | null;
+}
+
 export type TmdbSearchParams = {
   q: string;
   kind?: TmdbSearchKind;

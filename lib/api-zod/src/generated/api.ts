@@ -170,6 +170,411 @@ export const RemoveBotChannelParams = zod.object({
 });
 
 /**
+ * @summary List movies for a bot
+ */
+export const ListMoviesParams = zod.object({
+  botId: zod.coerce.number(),
+});
+
+export const ListMoviesResponseItem = zod.object({
+  id: zod.number(),
+  botId: zod.number(),
+  title: zod.string(),
+  description: zod.string().nullish(),
+  year: zod.number().nullish(),
+  country: zod.string().nullish(),
+  language: zod.string().nullish(),
+  durationMin: zod.number().nullish(),
+  genres: zod.array(zod.string()).nullish(),
+  rating: zod.string().nullish().describe("Numeric value as string (decimal)"),
+  tmdbId: zod.number().nullish(),
+  posterFileId: zod.string().nullish(),
+  posterUrl: zod.string().nullish(),
+  trailerUrl: zod.string().nullish(),
+  videoFileId: zod.string().nullish(),
+  videoQuality: zod.string().nullish(),
+  isPremium: zod.boolean(),
+  isPremiumLockedByOwner: zod.boolean(),
+  viewsCount: zod.number(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+export const ListMoviesResponse = zod.array(ListMoviesResponseItem);
+
+/**
+ * @summary Create a movie (optionally importing TMDB metadata)
+ */
+export const CreateMovieParams = zod.object({
+  botId: zod.coerce.number(),
+});
+
+export const CreateMovieBody = zod
+  .object({
+    tmdbId: zod.number().nullish(),
+    title: zod.string().nullish(),
+    description: zod.string().nullish(),
+    year: zod.number().nullish(),
+    country: zod.string().nullish(),
+    language: zod.string().nullish(),
+    durationMin: zod.number().nullish(),
+    genres: zod.array(zod.string()).nullish(),
+    rating: zod.number().nullish(),
+    posterUrl: zod.string().nullish(),
+    trailerUrl: zod.string().nullish(),
+    videoFileId: zod.string().nullish().describe("Telegram video file_id"),
+    videoQuality: zod.string().nullish(),
+    isPremium: zod.boolean().nullish(),
+    isPremiumLockedByOwner: zod.boolean().nullish(),
+  })
+  .describe(
+    "Provide either a `tmdbId` (server pulls metadata from TMDB) or a manual\n`title`. Any explicit field overrides the TMDB import.\n",
+  );
+
+/**
+ * @summary Get a movie
+ */
+export const GetMovieParams = zod.object({
+  movieId: zod.coerce.number(),
+});
+
+export const GetMovieResponse = zod.object({
+  id: zod.number(),
+  botId: zod.number(),
+  title: zod.string(),
+  description: zod.string().nullish(),
+  year: zod.number().nullish(),
+  country: zod.string().nullish(),
+  language: zod.string().nullish(),
+  durationMin: zod.number().nullish(),
+  genres: zod.array(zod.string()).nullish(),
+  rating: zod.string().nullish().describe("Numeric value as string (decimal)"),
+  tmdbId: zod.number().nullish(),
+  posterFileId: zod.string().nullish(),
+  posterUrl: zod.string().nullish(),
+  trailerUrl: zod.string().nullish(),
+  videoFileId: zod.string().nullish(),
+  videoQuality: zod.string().nullish(),
+  isPremium: zod.boolean(),
+  isPremiumLockedByOwner: zod.boolean(),
+  viewsCount: zod.number(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Update a movie
+ */
+export const UpdateMovieParams = zod.object({
+  movieId: zod.coerce.number(),
+});
+
+export const UpdateMovieBody = zod.object({
+  title: zod.string().optional(),
+  description: zod.string().nullish(),
+  year: zod.number().nullish(),
+  country: zod.string().nullish(),
+  language: zod.string().nullish(),
+  durationMin: zod.number().nullish(),
+  genres: zod.array(zod.string()).nullish(),
+  rating: zod.number().nullish(),
+  posterUrl: zod.string().nullish(),
+  trailerUrl: zod.string().nullish(),
+  videoFileId: zod.string().nullish(),
+  videoQuality: zod.string().nullish(),
+  isPremium: zod.boolean().optional(),
+  isPremiumLockedByOwner: zod.boolean().optional(),
+});
+
+export const UpdateMovieResponse = zod.object({
+  id: zod.number(),
+  botId: zod.number(),
+  title: zod.string(),
+  description: zod.string().nullish(),
+  year: zod.number().nullish(),
+  country: zod.string().nullish(),
+  language: zod.string().nullish(),
+  durationMin: zod.number().nullish(),
+  genres: zod.array(zod.string()).nullish(),
+  rating: zod.string().nullish().describe("Numeric value as string (decimal)"),
+  tmdbId: zod.number().nullish(),
+  posterFileId: zod.string().nullish(),
+  posterUrl: zod.string().nullish(),
+  trailerUrl: zod.string().nullish(),
+  videoFileId: zod.string().nullish(),
+  videoQuality: zod.string().nullish(),
+  isPremium: zod.boolean(),
+  isPremiumLockedByOwner: zod.boolean(),
+  viewsCount: zod.number(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Delete a movie
+ */
+export const DeleteMovieParams = zod.object({
+  movieId: zod.coerce.number(),
+});
+
+/**
+ * @summary List series for a bot
+ */
+export const ListSeriesParams = zod.object({
+  botId: zod.coerce.number(),
+});
+
+export const ListSeriesResponseItem = zod.object({
+  id: zod.number(),
+  botId: zod.number(),
+  title: zod.string(),
+  description: zod.string().nullish(),
+  year: zod.number().nullish(),
+  country: zod.string().nullish(),
+  language: zod.string().nullish(),
+  genres: zod.array(zod.string()).nullish(),
+  rating: zod.string().nullish(),
+  tmdbId: zod.number().nullish(),
+  posterFileId: zod.string().nullish(),
+  posterUrl: zod.string().nullish(),
+  isPremium: zod.boolean(),
+  isCompleted: zod.boolean(),
+  nextEpisodeAt: zod.coerce.date().nullish(),
+  viewsCount: zod.number(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+export const ListSeriesResponse = zod.array(ListSeriesResponseItem);
+
+/**
+ * @summary Create a series (optionally importing TMDB metadata)
+ */
+export const CreateSeriesParams = zod.object({
+  botId: zod.coerce.number(),
+});
+
+export const CreateSeriesBody = zod.object({
+  tmdbId: zod.number().nullish(),
+  title: zod.string().nullish(),
+  description: zod.string().nullish(),
+  year: zod.number().nullish(),
+  country: zod.string().nullish(),
+  language: zod.string().nullish(),
+  genres: zod.array(zod.string()).nullish(),
+  rating: zod.number().nullish(),
+  posterUrl: zod.string().nullish(),
+  isPremium: zod.boolean().nullish(),
+  isCompleted: zod.boolean().nullish(),
+});
+
+/**
+ * @summary Get a series with all seasons and episodes
+ */
+export const GetSeriesParams = zod.object({
+  seriesId: zod.coerce.number(),
+});
+
+export const GetSeriesResponse = zod.object({
+  series: zod.object({
+    id: zod.number(),
+    botId: zod.number(),
+    title: zod.string(),
+    description: zod.string().nullish(),
+    year: zod.number().nullish(),
+    country: zod.string().nullish(),
+    language: zod.string().nullish(),
+    genres: zod.array(zod.string()).nullish(),
+    rating: zod.string().nullish(),
+    tmdbId: zod.number().nullish(),
+    posterFileId: zod.string().nullish(),
+    posterUrl: zod.string().nullish(),
+    isPremium: zod.boolean(),
+    isCompleted: zod.boolean(),
+    nextEpisodeAt: zod.coerce.date().nullish(),
+    viewsCount: zod.number(),
+    createdAt: zod.coerce.date(),
+    updatedAt: zod.coerce.date(),
+  }),
+  seasons: zod.array(
+    zod.object({
+      season: zod.object({
+        id: zod.number(),
+        seriesId: zod.number(),
+        seasonNumber: zod.number(),
+        title: zod.string().nullish(),
+        posterFileId: zod.string().nullish(),
+        posterUrl: zod.string().nullish(),
+        createdAt: zod.coerce.date(),
+      }),
+      episodes: zod.array(
+        zod.object({
+          id: zod.number(),
+          seasonId: zod.number(),
+          episodeNumber: zod.number(),
+          title: zod.string().nullish(),
+          videoFileId: zod.string().nullish(),
+          durationMin: zod.number().nullish(),
+          posterFileId: zod.string().nullish(),
+          posterUrl: zod.string().nullish(),
+          createdAt: zod.coerce.date(),
+        }),
+      ),
+    }),
+  ),
+});
+
+/**
+ * @summary Update a series
+ */
+export const UpdateSeriesParams = zod.object({
+  seriesId: zod.coerce.number(),
+});
+
+export const UpdateSeriesBody = zod.object({
+  title: zod.string().optional(),
+  description: zod.string().nullish(),
+  year: zod.number().nullish(),
+  country: zod.string().nullish(),
+  language: zod.string().nullish(),
+  genres: zod.array(zod.string()).nullish(),
+  rating: zod.number().nullish(),
+  posterUrl: zod.string().nullish(),
+  isPremium: zod.boolean().optional(),
+  isCompleted: zod.boolean().optional(),
+  nextEpisodeAt: zod.coerce.date().nullish(),
+});
+
+export const UpdateSeriesResponse = zod.object({
+  id: zod.number(),
+  botId: zod.number(),
+  title: zod.string(),
+  description: zod.string().nullish(),
+  year: zod.number().nullish(),
+  country: zod.string().nullish(),
+  language: zod.string().nullish(),
+  genres: zod.array(zod.string()).nullish(),
+  rating: zod.string().nullish(),
+  tmdbId: zod.number().nullish(),
+  posterFileId: zod.string().nullish(),
+  posterUrl: zod.string().nullish(),
+  isPremium: zod.boolean(),
+  isCompleted: zod.boolean(),
+  nextEpisodeAt: zod.coerce.date().nullish(),
+  viewsCount: zod.number(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Delete a series (cascades seasons & episodes)
+ */
+export const DeleteSeriesParams = zod.object({
+  seriesId: zod.coerce.number(),
+});
+
+/**
+ * @summary Create a season inside a series
+ */
+export const CreateSeasonParams = zod.object({
+  seriesId: zod.coerce.number(),
+});
+
+export const createSeasonBodySeasonNumberMin = 0;
+
+export const CreateSeasonBody = zod.object({
+  seasonNumber: zod.number().min(createSeasonBodySeasonNumberMin),
+  title: zod.string().nullish(),
+  posterUrl: zod.string().nullish(),
+});
+
+/**
+ * @summary Delete a season (cascades episodes)
+ */
+export const DeleteSeasonParams = zod.object({
+  seasonId: zod.coerce.number(),
+});
+
+/**
+ * @summary Add an episode to a season
+ */
+export const CreateEpisodeParams = zod.object({
+  seasonId: zod.coerce.number(),
+});
+
+export const createEpisodeBodyEpisodeNumberMin = 0;
+
+export const CreateEpisodeBody = zod.object({
+  episodeNumber: zod.number().min(createEpisodeBodyEpisodeNumberMin),
+  title: zod.string().nullish(),
+  videoFileId: zod.string().nullish(),
+  durationMin: zod.number().nullish(),
+  posterUrl: zod.string().nullish(),
+});
+
+/**
+ * @summary Add many episodes to a season at once
+ */
+export const BulkCreateEpisodesParams = zod.object({
+  seasonId: zod.coerce.number(),
+});
+
+export const bulkCreateEpisodesBodyEpisodesItemEpisodeNumberMin = 0;
+
+export const bulkCreateEpisodesBodyEpisodesMax = 200;
+
+export const BulkCreateEpisodesBody = zod.object({
+  episodes: zod
+    .array(
+      zod.object({
+        episodeNumber: zod
+          .number()
+          .min(bulkCreateEpisodesBodyEpisodesItemEpisodeNumberMin),
+        title: zod.string().nullish(),
+        videoFileId: zod.string().nullish(),
+        durationMin: zod.number().nullish(),
+        posterUrl: zod.string().nullish(),
+      }),
+    )
+    .min(1)
+    .max(bulkCreateEpisodesBodyEpisodesMax),
+});
+
+/**
+ * @summary Update an episode
+ */
+export const UpdateEpisodeParams = zod.object({
+  episodeId: zod.coerce.number(),
+});
+
+export const updateEpisodeBodyEpisodeNumberMin = 0;
+
+export const UpdateEpisodeBody = zod.object({
+  episodeNumber: zod.number().min(updateEpisodeBodyEpisodeNumberMin).optional(),
+  title: zod.string().nullish(),
+  videoFileId: zod.string().nullish(),
+  durationMin: zod.number().nullish(),
+  posterUrl: zod.string().nullish(),
+});
+
+export const UpdateEpisodeResponse = zod.object({
+  id: zod.number(),
+  seasonId: zod.number(),
+  episodeNumber: zod.number(),
+  title: zod.string().nullish(),
+  videoFileId: zod.string().nullish(),
+  durationMin: zod.number().nullish(),
+  posterFileId: zod.string().nullish(),
+  posterUrl: zod.string().nullish(),
+  createdAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Delete an episode
+ */
+export const DeleteEpisodeParams = zod.object({
+  episodeId: zod.coerce.number(),
+});
+
+/**
  * @summary Search movies and series in TMDB
  */
 export const tmdbSearchQueryKindDefault = `movie`;
