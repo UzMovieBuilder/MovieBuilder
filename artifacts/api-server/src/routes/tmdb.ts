@@ -1,11 +1,14 @@
-import { Router, type IRouter } from "express";
+import { Router, type IRouter, type Response } from "express";
 import { TmdbSearchQueryParams } from "@workspace/api-zod";
 import { searchTmdb, getMovieDetails, getTvDetails, tmdbConfigured } from "../lib/tmdb";
+import { requireOwner } from "../middlewares/auth";
 
 const router: IRouter = Router();
 
-function notConfigured(res: any) {
-  return res.status(503).json({
+router.use("/tmdb", requireOwner);
+
+function notConfigured(res: Response) {
+  res.status(503).json({
     error: "tmdb_not_configured",
     message: "TMDB kaliti hali sozlanmagan",
   });

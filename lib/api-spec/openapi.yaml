@@ -19,12 +19,16 @@ tags:
   - name: tmdb
     description: TMDB metadata proxy
 
+security:
+  - DevTelegramId: []
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
+      security: []
       responses:
         "200":
           description: Healthy
@@ -37,6 +41,7 @@ paths:
       operationId: ownerAuth
       tags: [owners]
       summary: Login or register an owner via Telegram identity
+      security: []
       requestBody:
         required: true
         content:
@@ -257,6 +262,15 @@ paths:
               schema: { $ref: "#/components/schemas/TmdbTvDetails" }
 
 components:
+  securitySchemes:
+    DevTelegramId:
+      type: apiKey
+      in: header
+      name: X-Telegram-Id
+      description: |
+        Development-only authentication. The numeric Telegram user id of the
+        signed-in owner. Will be replaced with verified Telegram WebApp
+        initData in the Mini App phase.
   schemas:
     HealthStatus:
       type: object
