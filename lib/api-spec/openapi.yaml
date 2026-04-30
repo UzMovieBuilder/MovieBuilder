@@ -3,34 +3,412 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: MovieBuilder API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: owners
+    description: Owner accounts
+  - name: bots
+    description: Owner bots
+  - name: channels
+    description: Bot channels (mandatory subscriptions)
+  - name: tmdb
+    description: TMDB metadata proxy
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
           content:
             application/json:
+              schema: { $ref: "#/components/schemas/HealthStatus" }
+
+  /owners/auth:
+    post:
+      operationId: ownerAuth
+      tags: [owners]
+      summary: Login or register an owner via Telegram identity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OwnerAuthRequest" }
+      responses:
+        "200":
+          description: Owner authenticated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Owner" }
+
+  /owners/me:
+    get:
+      operationId: getMe
+      tags: [owners]
+      summary: Get the currently authenticated owner
+      responses:
+        "200":
+          description: Owner profile
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Owner" }
+        "401":
+          description: Unauthenticated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+
+  /bots:
+    get:
+      operationId: listMyBots
+      tags: [bots]
+      summary: List bots owned by the current owner
+      responses:
+        "200":
+          description: List of bots
+          content:
+            application/json:
               schema:
-                $ref: "#/components/schemas/HealthStatus"
+                type: array
+                items: { $ref: "#/components/schemas/Bot" }
+    post:
+      operationId: createBot
+      tags: [bots]
+      summary: Create a new bot from a BotFather token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateBotRequest" }
+      responses:
+        "201":
+          description: Bot created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Bot" }
+        "400":
+          description: Invalid token or quota exceeded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+
+  /bots/{botId}:
+    get:
+      operationId: getBot
+      tags: [bots]
+      summary: Get bot details
+      parameters:
+        - name: botId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Bot details
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Bot" }
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+    patch:
+      operationId: updateBot
+      tags: [bots]
+      summary: Update bot settings
+      parameters:
+        - name: botId
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateBotRequest" }
+      responses:
+        "200":
+          description: Bot updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Bot" }
+
+  /bots/{botId}/channels:
+    get:
+      operationId: listBotChannels
+      tags: [channels]
+      parameters:
+        - name: botId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: List of channels
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/BotChannel" }
+    post:
+      operationId: addBotChannel
+      tags: [channels]
+      parameters:
+        - name: botId
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AddBotChannelRequest" }
+      responses:
+        "201":
+          description: Channel added
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BotChannel" }
+
+  /bots/{botId}/channels/{channelId}:
+    delete:
+      operationId: removeBotChannel
+      tags: [channels]
+      parameters:
+        - name: botId
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: channelId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Channel removed
+
+  /tmdb/search:
+    get:
+      operationId: tmdbSearch
+      tags: [tmdb]
+      summary: Search movies and series in TMDB
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string }
+        - name: kind
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [movie, tv]
+            default: movie
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/TmdbSearchResult" }
+
+  /tmdb/movie/{tmdbId}:
+    get:
+      operationId: tmdbMovie
+      tags: [tmdb]
+      summary: Get full TMDB movie details
+      parameters:
+        - name: tmdbId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Movie details
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TmdbMovieDetails" }
+
+  /tmdb/tv/{tmdbId}:
+    get:
+      operationId: tmdbTv
+      tags: [tmdb]
+      summary: Get full TMDB series details
+      parameters:
+        - name: tmdbId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Series details
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TmdbTvDetails" }
+
 components:
   schemas:
     HealthStatus:
       type: object
       properties:
-        status:
-          type: string
-      required:
-        - status
+        status: { type: string }
+      required: [status]
 
+    ErrorResponse:
+      type: object
+      properties:
+        error: { type: string }
+        message: { type: string }
+      required: [error, message]
+
+    Tariff:
+      type: string
+      enum: [BEPUL, CORE, PLUS, BUSINESS]
+
+    Owner:
+      type: object
+      properties:
+        id: { type: integer }
+        telegramId: { type: string }
+        username: { type: string, nullable: true }
+        firstName: { type: string, nullable: true }
+        lastName: { type: string, nullable: true }
+        tariff: { $ref: "#/components/schemas/Tariff" }
+        humoCardLast4: { type: string, nullable: true }
+        trialUsedAt: { type: string, format: date-time, nullable: true }
+        trialEndsAt: { type: string, format: date-time, nullable: true }
+        isFounder: { type: boolean }
+        createdAt: { type: string, format: date-time }
+      required: [id, telegramId, tariff, isFounder, createdAt]
+
+    OwnerAuthRequest:
+      type: object
+      properties:
+        telegramId: { type: string, description: "Telegram numeric id as string" }
+        username: { type: string, nullable: true }
+        firstName: { type: string, nullable: true }
+        lastName: { type: string, nullable: true }
+      required: [telegramId]
+
+    Bot:
+      type: object
+      properties:
+        id: { type: integer }
+        ownerId: { type: integer }
+        botUsername: { type: string }
+        botName: { type: string }
+        logoUrl: { type: string, nullable: true }
+        slogan: { type: string, nullable: true }
+        premiumPriceUzs: { type: integer }
+        defaultStartMode:
+          type: string
+          enum: [mini_app, greeting, content_list]
+        greetingText: { type: string, nullable: true }
+        isActive: { type: boolean }
+        createdAt: { type: string, format: date-time }
+      required:
+        [id, ownerId, botUsername, botName, premiumPriceUzs, defaultStartMode, isActive, createdAt]
+
+    CreateBotRequest:
+      type: object
+      properties:
+        botToken:
+          type: string
+          description: BotFather token (e.g. 123456:ABC...)
+      required: [botToken]
+
+    UpdateBotRequest:
+      type: object
+      properties:
+        botName: { type: string }
+        logoUrl: { type: string, nullable: true }
+        slogan: { type: string, nullable: true }
+        premiumPriceUzs:
+          type: integer
+          minimum: 5000
+          maximum: 25000
+        defaultStartMode:
+          type: string
+          enum: [mini_app, greeting, content_list]
+        greetingText: { type: string, nullable: true }
+
+    BotChannel:
+      type: object
+      properties:
+        id: { type: integer }
+        botId: { type: integer }
+        telegramChannelId: { type: string }
+        channelTitle: { type: string }
+        channelUsername: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+      required: [id, botId, telegramChannelId, channelTitle, createdAt]
+
+    AddBotChannelRequest:
+      type: object
+      properties:
+        telegramChannelId: { type: string }
+        channelTitle: { type: string }
+        channelUsername: { type: string, nullable: true }
+      required: [telegramChannelId, channelTitle]
+
+    TmdbSearchResult:
+      type: object
+      properties:
+        tmdbId: { type: integer }
+        kind:
+          type: string
+          enum: [movie, tv]
+        title: { type: string }
+        year: { type: integer, nullable: true }
+        posterUrl: { type: string, nullable: true }
+        rating: { type: number, nullable: true }
+        overview: { type: string, nullable: true }
+      required: [tmdbId, kind, title]
+
+    TmdbMovieDetails:
+      type: object
+      properties:
+        tmdbId: { type: integer }
+        title: { type: string }
+        overview: { type: string, nullable: true }
+        year: { type: integer, nullable: true }
+        country: { type: string, nullable: true }
+        language: { type: string, nullable: true }
+        durationMin: { type: integer, nullable: true }
+        genres:
+          type: array
+          items: { type: string }
+        rating: { type: number, nullable: true }
+        posterUrl: { type: string, nullable: true }
+        backdropUrl: { type: string, nullable: true }
+        trailerUrl: { type: string, nullable: true }
+      required: [tmdbId, title, genres]
+
+    TmdbTvDetails:
+      type: object
+      properties:
+        tmdbId: { type: integer }
+        title: { type: string }
+        overview: { type: string, nullable: true }
+        year: { type: integer, nullable: true }
+        country: { type: string, nullable: true }
+        language: { type: string, nullable: true }
+        genres:
+          type: array
+          items: { type: string }
+        rating: { type: number, nullable: true }
+        posterUrl: { type: string, nullable: true }
+        backdropUrl: { type: string, nullable: true }
+        seasonsCount: { type: integer, nullable: true }
+        isCompleted: { type: boolean, nullable: true }
+      required: [tmdbId, title, genres]
