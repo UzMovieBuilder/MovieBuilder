@@ -246,10 +246,12 @@ export function buildSupportBot(token: string): Telegraf {
     } catch (err) {
       if (err instanceof ValidationError) {
         await ctx.reply(`Xato: ${err.message}`);
+        viewerStates.delete(tg);
         return;
       }
       logger.error({ err, viewerTg: tg.toString() }, "Support: createPaymentSubmission failed");
       await ctx.reply("Server xatosi. Birozdan keyin urinib ko'ring.");
+      viewerStates.delete(tg);
       return;
     }
 
