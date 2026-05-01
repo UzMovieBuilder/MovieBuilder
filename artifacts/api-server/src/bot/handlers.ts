@@ -548,7 +548,12 @@ async function handleAdminPanel(ctx: Context, runtime: BotRuntime) {
     `🌐 <b>Mini App havola:</b>`,
     `<code>${url}</code>`,
     "",
-    `Bu havolani kanalingizda yoki "Saytlar" ro'yxatingizda ulashishingiz mumkin.`,
+    `<b>Bu havolani botingizga ulash:</b>`,
+    `1) @BotFather'ga o'ting`,
+    `2) /setmenubutton yuboring`,
+    `3) Botingizni tanlang`,
+    `4) Tugma matni: <code>Kino</code>`,
+    `5) URL: yuqoridagi havolani qo'ying`,
     "",
     `📥 Video qo'shish: videoni botga yuboring va caption sifatida <code>/movie ID</code> yozing.`,
   ];
@@ -557,8 +562,27 @@ async function handleAdminPanel(ctx: Context, runtime: BotRuntime) {
     parse_mode: "HTML",
     ...Markup.inlineKeyboard([
       [Markup.button.webApp("🎬 Mini App'ni ochish", url)],
+      [Markup.button.callback("📋 URL'ni nusxalash", `copy_url:${runtime.row.id}`)],
       [Markup.button.url("❓ Yordam", `https://t.me/${supportBotUsername()}`)],
     ]),
+  });
+}
+
+async function handleCopyUrlCallback(ctx: Context, runtime: BotRuntime) {
+  if (!(await isOwner(ctx, runtime))) {
+    await ctx.answerCbQuery("Faqat bot egasi uchun.", { show_alert: true });
+    return;
+  }
+  const url = viewerUrlForBot(runtime.row.id);
+  // Send the URL as a standalone message so the owner can tap-and-hold to copy
+  // it cleanly (without surrounding panel text). Also reply with a small hint.
+  await ctx.answerCbQuery("URL pastda yuborildi");
+  await ctx.reply(url, {
+    reply_markup: {
+      inline_keyboard: [
+        [{ text: "🎬 Mini App'ni ochish", web_app: { url } }],
+      ],
+    },
   });
 }
 
@@ -717,6 +741,7 @@ function parseCallbackId(data: string, prefix: string): number | null {
 export function attachHandlers(bot: Telegraf, runtimeRef: { current: BotRuntime }) {
   bot.start(safe(handleStart, "/start", runtimeRef));
   bot.action("check_subscription", safe(handleCheckSubscription, "check_subscription", runtimeRef));
+  bot.action(/^copy_url:\d+$/, safe(handleCopyUrlCallback, "copy_url", runtimeRef));
 
   // Owner commands (real implementations come in KUN 6-7)
   bot.command("admin", safe(handleAdminPanel, "/admin", runtimeRef));
@@ -767,6 +792,7 @@ export function attachHandlers(bot: Telegraf, runtimeRef: { current: BotRuntime 
       return;
     }
     if (data === "check_subscription") return; // handled by bot.action above
+    if (data.startsWith("copy_url:")) return; // handled by bot.action above
     try {
       const movieId = parseCallbackId(data, "view_movie");
       if (movieId) return await handleViewMovie(ctx, runtimeRef.current, movieId);

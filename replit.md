@@ -100,6 +100,8 @@ The design philosophy, named "PEAK CREATIVE," aims to deliver a "Premium cinema 
 - **`/jamoa` buyrug'i (per-bot)**: `handlers.ts` ichida owner-only + private-chat-only. `COMMUNITY_GROUP_URL` env'ni o'qiydi, inline-keyboard "Hamjamiyatga qo'shilish" tugmasini yuboradi. Env yo'q bo'lsa "tez orada e'lon qilamiz".
 - **Viewer footer "Guruh" tugmasi**: `ViewerBrand.communityGroupUrl` field; `Watermark.tsx` Send icon + "Guruh" pill `openTelegramLink` orqali ochadi. Env yo'q bo'lsa tugma yashirin. AppShell wrapper'ga soft fade backdrop berilgan.
 - **DEPLOY oldidan ENV o'rnatish kerak**: `COMMUNITY_GROUP_URL` (masalan: `https://t.me/+xxxxx` — supergroup invite URL). Hozircha unset.
+- **Tomosha tugmasi (mavjud, audit qilingan)**: `/viewer/.../play` endpoint Premium tekshiradi → `premium_required` modal yoki `tg.telegram.sendVideo(chatId, videoFileId, { protect_content: stream-mode })` orqali video user'ning Telegram chatiga yuboriladi (3s cooldown, auto-close 600ms). Video file_id egasi `/movie <id>` caption flow orqali yuklaydi.
+- **Owner admin panel — Mini App URL nusxalash**: `/admin` (yoki `/panel`) javobida URL `<code>` blokda + 5 qadamli BotFather `/setmenubutton` qo'llanmasi + "📋 URL'ni nusxalash" callback tugmasi (basit message orqali long-press copy uchun) + "🎬 Mini App'ni ochish" web_app tugma.
 
 ### System Design Choices
 
