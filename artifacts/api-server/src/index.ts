@@ -2,6 +2,7 @@ import app from "./app";
 import { logger } from "./lib/logger";
 import { botManager } from "./bot/manager";
 import { startSupportBot, stopSupportBot } from "./bot/support";
+import { startPayoutScheduler, stopPayoutScheduler } from "./lib/payouts";
 
 const rawPort = process.env["PORT"];
 
@@ -44,10 +45,13 @@ const server = app.listen(port, (err) => {
   startSupportBot().catch((err) => {
     logger.error({ err }, "Failed to start support bot");
   });
+
+  startPayoutScheduler();
 });
 
 async function shutdown(signal: string) {
   logger.info({ signal }, "Shutting down");
+  stopPayoutScheduler();
   await botManager.stop();
   await stopSupportBot();
   server.close(() => process.exit(0));

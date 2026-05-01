@@ -18,5 +18,6 @@ export interface Owner {
   trialUsedAt?: Date | null;
   trialEndsAt?: Date | null;
   isFounder: boolean;
+  payoutHidden: boolean;
   createdAt: Date;
 }

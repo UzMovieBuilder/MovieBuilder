@@ -32,22 +32,39 @@ import type {
   HealthStatus,
   ListAdminPaymentsParams,
   Movie,
+  OkResponse,
   Owner,
+  OwnerAuthPollResponse,
   OwnerAuthRequest,
+  OwnerAuthStartResponse,
+  OwnerBotStats,
+  OwnerPayout,
+  OwnerStudioBot,
+  OwnerStudioBotStatsParams,
+  OwnerStudioDeleteAccountBody,
+  OwnerStudioMe,
+  OwnerStudioSetPayoutHiddenBody,
+  OwnerTariffSnapshot,
   Payment,
   PaymentDecisionResult,
   PaymentWithContext,
+  PayoutCard,
   RejectPaymentRequest,
   Series,
   SeriesDetail,
   SeriesEpisode,
   SeriesSeason,
+  SetPayoutCardRequest,
+  SetTrustedPersonRequest,
+  TariffPayment,
+  TariffUpgradeRequest,
   TmdbMovieDetails,
   TmdbSearchParams,
   TmdbSearchResult,
   TmdbTvDetails,
   ToggleFavoriteRequest,
   ToggleFavoriteResult,
+  TrustedPerson,
   UpdateBotRequest,
   UpdateEpisodeRequest,
   UpdateMovieRequest,
@@ -4141,3 +4158,1424 @@ export function useViewerProfile<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Begin Telegram bot deep-link login
+ */
+export const getOwnerAuthStartUrl = () => {
+  return `/api/owner-auth/start`;
+};
+
+export const ownerAuthStart = async (
+  options?: RequestInit,
+): Promise<OwnerAuthStartResponse> => {
+  return customFetch<OwnerAuthStartResponse>(getOwnerAuthStartUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getOwnerAuthStartMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof ownerAuthStart>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof ownerAuthStart>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ["ownerAuthStart"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof ownerAuthStart>>,
+    void
+  > = () => {
+    return ownerAuthStart(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type OwnerAuthStartMutationResult = NonNullable<
+  Awaited<ReturnType<typeof ownerAuthStart>>
+>;
+
+export type OwnerAuthStartMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Begin Telegram bot deep-link login
+ */
+export const useOwnerAuthStart = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof ownerAuthStart>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof ownerAuthStart>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getOwnerAuthStartMutationOptions(options));
+};
+
+/**
+ * @summary Poll login session for approval
+ */
+export const getOwnerAuthPollUrl = (sessionId: string) => {
+  return `/api/owner-auth/poll/${sessionId}`;
+};
+
+export const ownerAuthPoll = async (
+  sessionId: string,
+  options?: RequestInit,
+): Promise<OwnerAuthPollResponse> => {
+  return customFetch<OwnerAuthPollResponse>(getOwnerAuthPollUrl(sessionId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getOwnerAuthPollQueryKey = (sessionId: string) => {
+  return [`/api/owner-auth/poll/${sessionId}`] as const;
+};
+
+export const getOwnerAuthPollQueryOptions = <
+  TData = Awaited<ReturnType<typeof ownerAuthPoll>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  sessionId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof ownerAuthPoll>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getOwnerAuthPollQueryKey(sessionId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof ownerAuthPoll>>> = ({
+    signal,
+  }) => ownerAuthPoll(sessionId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!sessionId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof ownerAuthPoll>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type OwnerAuthPollQueryResult = NonNullable<
+  Awaited<ReturnType<typeof ownerAuthPoll>>
+>;
+export type OwnerAuthPollQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Poll login session for approval
+ */
+
+export function useOwnerAuthPoll<
+  TData = Awaited<ReturnType<typeof ownerAuthPoll>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  sessionId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof ownerAuthPoll>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getOwnerAuthPollQueryOptions(sessionId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Clear owner cookie session
+ */
+export const getOwnerAuthLogoutUrl = () => {
+  return `/api/owner-auth/logout`;
+};
+
+export const ownerAuthLogout = async (
+  options?: RequestInit,
+): Promise<OkResponse> => {
+  return customFetch<OkResponse>(getOwnerAuthLogoutUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getOwnerAuthLogoutMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof ownerAuthLogout>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof ownerAuthLogout>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ["ownerAuthLogout"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof ownerAuthLogout>>,
+    void
+  > = () => {
+    return ownerAuthLogout(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type OwnerAuthLogoutMutationResult = NonNullable<
+  Awaited<ReturnType<typeof ownerAuthLogout>>
+>;
+
+export type OwnerAuthLogoutMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Clear owner cookie session
+ */
+export const useOwnerAuthLogout = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof ownerAuthLogout>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof ownerAuthLogout>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getOwnerAuthLogoutMutationOptions(options));
+};
+
+/**
+ * @summary Resolve cookie session to owner profile
+ */
+export const getOwnerAuthMeUrl = () => {
+  return `/api/owner-auth/me`;
+};
+
+export const ownerAuthMe = async (
+  options?: RequestInit,
+): Promise<OwnerStudioMe> => {
+  return customFetch<OwnerStudioMe>(getOwnerAuthMeUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getOwnerAuthMeQueryKey = () => {
+  return [`/api/owner-auth/me`] as const;
+};
+
+export const getOwnerAuthMeQueryOptions = <
+  TData = Awaited<ReturnType<typeof ownerAuthMe>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof ownerAuthMe>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getOwnerAuthMeQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof ownerAuthMe>>> = ({
+    signal,
+  }) => ownerAuthMe({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof ownerAuthMe>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type OwnerAuthMeQueryResult = NonNullable<
+  Awaited<ReturnType<typeof ownerAuthMe>>
+>;
+export type OwnerAuthMeQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Resolve cookie session to owner profile
+ */
+
+export function useOwnerAuthMe<
+  TData = Awaited<ReturnType<typeof ownerAuthMe>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof ownerAuthMe>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getOwnerAuthMeQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary List the signed-in owner's bots
+ */
+export const getOwnerStudioListBotsUrl = () => {
+  return `/api/owner/bots`;
+};
+
+export const ownerStudioListBots = async (
+  options?: RequestInit,
+): Promise<OwnerStudioBot[]> => {
+  return customFetch<OwnerStudioBot[]>(getOwnerStudioListBotsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getOwnerStudioListBotsQueryKey = () => {
+  return [`/api/owner/bots`] as const;
+};
+
+export const getOwnerStudioListBotsQueryOptions = <
+  TData = Awaited<ReturnType<typeof ownerStudioListBots>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof ownerStudioListBots>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getOwnerStudioListBotsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof ownerStudioListBots>>
+  > = ({ signal }) => ownerStudioListBots({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof ownerStudioListBots>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type OwnerStudioListBotsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof ownerStudioListBots>>
+>;
+export type OwnerStudioListBotsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List the signed-in owner's bots
+ */
+
+export function useOwnerStudioListBots<
+  TData = Awaited<ReturnType<typeof ownerStudioListBots>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof ownerStudioListBots>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getOwnerStudioListBotsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Add a new bot via BotFather token
+ */
+export const getOwnerStudioAddBotUrl = () => {
+  return `/api/owner/bots`;
+};
+
+export const ownerStudioAddBot = async (
+  createBotRequest: CreateBotRequest,
+  options?: RequestInit,
+): Promise<OwnerStudioBot> => {
+  return customFetch<OwnerStudioBot>(getOwnerStudioAddBotUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createBotRequest),
+  });
+};
+
+export const getOwnerStudioAddBotMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof ownerStudioAddBot>>,
+    TError,
+    { data: BodyType<CreateBotRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof ownerStudioAddBot>>,
+  TError,
+  { data: BodyType<CreateBotRequest> },
+  TContext
+> => {
+  const mutationKey = ["ownerStudioAddBot"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof ownerStudioAddBot>>,
+    { data: BodyType<CreateBotRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return ownerStudioAddBot(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type OwnerStudioAddBotMutationResult = NonNullable<
+  Awaited<ReturnType<typeof ownerStudioAddBot>>
+>;
+export type OwnerStudioAddBotMutationBody = BodyType<CreateBotRequest>;
+export type OwnerStudioAddBotMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Add a new bot via BotFather token
+ */
+export const useOwnerStudioAddBot = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof ownerStudioAddBot>>,
+    TError,
+    { data: BodyType<CreateBotRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof ownerStudioAddBot>>,
+  TError,
+  { data: BodyType<CreateBotRequest> },
+  TContext
+> => {
+  return useMutation(getOwnerStudioAddBotMutationOptions(options));
+};
+
+/**
+ * @summary Statistics for a single bot, gated by owner tier
+ */
+export const getOwnerStudioBotStatsUrl = (
+  botId: number,
+  params?: OwnerStudioBotStatsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/owner/bots/${botId}/stats?${stringifiedParams}`
+    : `/api/owner/bots/${botId}/stats`;
+};
+
+export const ownerStudioBotStats = async (
+  botId: number,
+  params?: OwnerStudioBotStatsParams,
+  options?: RequestInit,
+): Promise<OwnerBotStats> => {
+  return customFetch<OwnerBotStats>(getOwnerStudioBotStatsUrl(botId, params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getOwnerStudioBotStatsQueryKey = (
+  botId: number,
+  params?: OwnerStudioBotStatsParams,
+) => {
+  return [
+    `/api/owner/bots/${botId}/stats`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getOwnerStudioBotStatsQueryOptions = <
+  TData = Awaited<ReturnType<typeof ownerStudioBotStats>>,
+  TError = ErrorType<unknown>,
+>(
+  botId: number,
+  params?: OwnerStudioBotStatsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof ownerStudioBotStats>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getOwnerStudioBotStatsQueryKey(botId, params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof ownerStudioBotStats>>
+  > = ({ signal }) =>
+    ownerStudioBotStats(botId, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!botId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof ownerStudioBotStats>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type OwnerStudioBotStatsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof ownerStudioBotStats>>
+>;
+export type OwnerStudioBotStatsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Statistics for a single bot, gated by owner tier
+ */
+
+export function useOwnerStudioBotStats<
+  TData = Awaited<ReturnType<typeof ownerStudioBotStats>>,
+  TError = ErrorType<unknown>,
+>(
+  botId: number,
+  params?: OwnerStudioBotStatsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof ownerStudioBotStats>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getOwnerStudioBotStatsQueryOptions(
+    botId,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Current tariff snapshot for the signed-in owner
+ */
+export const getOwnerStudioGetTariffUrl = () => {
+  return `/api/owner/tariff`;
+};
+
+export const ownerStudioGetTariff = async (
+  options?: RequestInit,
+): Promise<OwnerTariffSnapshot> => {
+  return customFetch<OwnerTariffSnapshot>(getOwnerStudioGetTariffUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getOwnerStudioGetTariffQueryKey = () => {
+  return [`/api/owner/tariff`] as const;
+};
+
+export const getOwnerStudioGetTariffQueryOptions = <
+  TData = Awaited<ReturnType<typeof ownerStudioGetTariff>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof ownerStudioGetTariff>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getOwnerStudioGetTariffQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof ownerStudioGetTariff>>
+  > = ({ signal }) => ownerStudioGetTariff({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof ownerStudioGetTariff>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type OwnerStudioGetTariffQueryResult = NonNullable<
+  Awaited<ReturnType<typeof ownerStudioGetTariff>>
+>;
+export type OwnerStudioGetTariffQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Current tariff snapshot for the signed-in owner
+ */
+
+export function useOwnerStudioGetTariff<
+  TData = Awaited<ReturnType<typeof ownerStudioGetTariff>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof ownerStudioGetTariff>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getOwnerStudioGetTariffQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Request a tariff upgrade with HUMO receipt
+ */
+export const getOwnerStudioRequestTariffUpgradeUrl = () => {
+  return `/api/owner/tariff/request-upgrade`;
+};
+
+export const ownerStudioRequestTariffUpgrade = async (
+  tariffUpgradeRequest: TariffUpgradeRequest,
+  options?: RequestInit,
+): Promise<TariffPayment> => {
+  return customFetch<TariffPayment>(getOwnerStudioRequestTariffUpgradeUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(tariffUpgradeRequest),
+  });
+};
+
+export const getOwnerStudioRequestTariffUpgradeMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof ownerStudioRequestTariffUpgrade>>,
+    TError,
+    { data: BodyType<TariffUpgradeRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof ownerStudioRequestTariffUpgrade>>,
+  TError,
+  { data: BodyType<TariffUpgradeRequest> },
+  TContext
+> => {
+  const mutationKey = ["ownerStudioRequestTariffUpgrade"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof ownerStudioRequestTariffUpgrade>>,
+    { data: BodyType<TariffUpgradeRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return ownerStudioRequestTariffUpgrade(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type OwnerStudioRequestTariffUpgradeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof ownerStudioRequestTariffUpgrade>>
+>;
+export type OwnerStudioRequestTariffUpgradeMutationBody =
+  BodyType<TariffUpgradeRequest>;
+export type OwnerStudioRequestTariffUpgradeMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Request a tariff upgrade with HUMO receipt
+ */
+export const useOwnerStudioRequestTariffUpgrade = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof ownerStudioRequestTariffUpgrade>>,
+    TError,
+    { data: BodyType<TariffUpgradeRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof ownerStudioRequestTariffUpgrade>>,
+  TError,
+  { data: BodyType<TariffUpgradeRequest> },
+  TContext
+> => {
+  return useMutation(
+    getOwnerStudioRequestTariffUpgradeMutationOptions(options),
+  );
+};
+
+/**
+ * @summary List tariff payment history
+ */
+export const getOwnerStudioListTariffPaymentsUrl = () => {
+  return `/api/owner/tariff/payments`;
+};
+
+export const ownerStudioListTariffPayments = async (
+  options?: RequestInit,
+): Promise<TariffPayment[]> => {
+  return customFetch<TariffPayment[]>(getOwnerStudioListTariffPaymentsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getOwnerStudioListTariffPaymentsQueryKey = () => {
+  return [`/api/owner/tariff/payments`] as const;
+};
+
+export const getOwnerStudioListTariffPaymentsQueryOptions = <
+  TData = Awaited<ReturnType<typeof ownerStudioListTariffPayments>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof ownerStudioListTariffPayments>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getOwnerStudioListTariffPaymentsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof ownerStudioListTariffPayments>>
+  > = ({ signal }) =>
+    ownerStudioListTariffPayments({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof ownerStudioListTariffPayments>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type OwnerStudioListTariffPaymentsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof ownerStudioListTariffPayments>>
+>;
+export type OwnerStudioListTariffPaymentsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List tariff payment history
+ */
+
+export function useOwnerStudioListTariffPayments<
+  TData = Awaited<ReturnType<typeof ownerStudioListTariffPayments>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof ownerStudioListTariffPayments>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getOwnerStudioListTariffPaymentsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Owner payout card (masked)
+ */
+export const getOwnerStudioGetPayoutCardUrl = () => {
+  return `/api/owner/payout-card`;
+};
+
+export const ownerStudioGetPayoutCard = async (
+  options?: RequestInit,
+): Promise<PayoutCard> => {
+  return customFetch<PayoutCard>(getOwnerStudioGetPayoutCardUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getOwnerStudioGetPayoutCardQueryKey = () => {
+  return [`/api/owner/payout-card`] as const;
+};
+
+export const getOwnerStudioGetPayoutCardQueryOptions = <
+  TData = Awaited<ReturnType<typeof ownerStudioGetPayoutCard>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof ownerStudioGetPayoutCard>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getOwnerStudioGetPayoutCardQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof ownerStudioGetPayoutCard>>
+  > = ({ signal }) => ownerStudioGetPayoutCard({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof ownerStudioGetPayoutCard>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type OwnerStudioGetPayoutCardQueryResult = NonNullable<
+  Awaited<ReturnType<typeof ownerStudioGetPayoutCard>>
+>;
+export type OwnerStudioGetPayoutCardQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Owner payout card (masked)
+ */
+
+export function useOwnerStudioGetPayoutCard<
+  TData = Awaited<ReturnType<typeof ownerStudioGetPayoutCard>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof ownerStudioGetPayoutCard>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getOwnerStudioGetPayoutCardQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Set or update owner payout card
+ */
+export const getOwnerStudioSetPayoutCardUrl = () => {
+  return `/api/owner/payout-card`;
+};
+
+export const ownerStudioSetPayoutCard = async (
+  setPayoutCardRequest: SetPayoutCardRequest,
+  options?: RequestInit,
+): Promise<PayoutCard> => {
+  return customFetch<PayoutCard>(getOwnerStudioSetPayoutCardUrl(), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(setPayoutCardRequest),
+  });
+};
+
+export const getOwnerStudioSetPayoutCardMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof ownerStudioSetPayoutCard>>,
+    TError,
+    { data: BodyType<SetPayoutCardRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof ownerStudioSetPayoutCard>>,
+  TError,
+  { data: BodyType<SetPayoutCardRequest> },
+  TContext
+> => {
+  const mutationKey = ["ownerStudioSetPayoutCard"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof ownerStudioSetPayoutCard>>,
+    { data: BodyType<SetPayoutCardRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return ownerStudioSetPayoutCard(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type OwnerStudioSetPayoutCardMutationResult = NonNullable<
+  Awaited<ReturnType<typeof ownerStudioSetPayoutCard>>
+>;
+export type OwnerStudioSetPayoutCardMutationBody =
+  BodyType<SetPayoutCardRequest>;
+export type OwnerStudioSetPayoutCardMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Set or update owner payout card
+ */
+export const useOwnerStudioSetPayoutCard = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof ownerStudioSetPayoutCard>>,
+    TError,
+    { data: BodyType<SetPayoutCardRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof ownerStudioSetPayoutCard>>,
+  TError,
+  { data: BodyType<SetPayoutCardRequest> },
+  TContext
+> => {
+  return useMutation(getOwnerStudioSetPayoutCardMutationOptions(options));
+};
+
+/**
+ * @summary List owner payout history
+ */
+export const getOwnerStudioListPayoutsUrl = () => {
+  return `/api/owner/payouts`;
+};
+
+export const ownerStudioListPayouts = async (
+  options?: RequestInit,
+): Promise<OwnerPayout[]> => {
+  return customFetch<OwnerPayout[]>(getOwnerStudioListPayoutsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getOwnerStudioListPayoutsQueryKey = () => {
+  return [`/api/owner/payouts`] as const;
+};
+
+export const getOwnerStudioListPayoutsQueryOptions = <
+  TData = Awaited<ReturnType<typeof ownerStudioListPayouts>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof ownerStudioListPayouts>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getOwnerStudioListPayoutsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof ownerStudioListPayouts>>
+  > = ({ signal }) => ownerStudioListPayouts({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof ownerStudioListPayouts>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type OwnerStudioListPayoutsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof ownerStudioListPayouts>>
+>;
+export type OwnerStudioListPayoutsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List owner payout history
+ */
+
+export function useOwnerStudioListPayouts<
+  TData = Awaited<ReturnType<typeof ownerStudioListPayouts>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof ownerStudioListPayouts>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getOwnerStudioListPayoutsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Trusted recovery person
+ */
+export const getOwnerStudioGetTrustedPersonUrl = () => {
+  return `/api/owner/trusted-person`;
+};
+
+export const ownerStudioGetTrustedPerson = async (
+  options?: RequestInit,
+): Promise<TrustedPerson> => {
+  return customFetch<TrustedPerson>(getOwnerStudioGetTrustedPersonUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getOwnerStudioGetTrustedPersonQueryKey = () => {
+  return [`/api/owner/trusted-person`] as const;
+};
+
+export const getOwnerStudioGetTrustedPersonQueryOptions = <
+  TData = Awaited<ReturnType<typeof ownerStudioGetTrustedPerson>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof ownerStudioGetTrustedPerson>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getOwnerStudioGetTrustedPersonQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof ownerStudioGetTrustedPerson>>
+  > = ({ signal }) =>
+    ownerStudioGetTrustedPerson({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof ownerStudioGetTrustedPerson>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type OwnerStudioGetTrustedPersonQueryResult = NonNullable<
+  Awaited<ReturnType<typeof ownerStudioGetTrustedPerson>>
+>;
+export type OwnerStudioGetTrustedPersonQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Trusted recovery person
+ */
+
+export function useOwnerStudioGetTrustedPerson<
+  TData = Awaited<ReturnType<typeof ownerStudioGetTrustedPerson>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof ownerStudioGetTrustedPerson>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getOwnerStudioGetTrustedPersonQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Set or update trusted recovery person
+ */
+export const getOwnerStudioSetTrustedPersonUrl = () => {
+  return `/api/owner/trusted-person`;
+};
+
+export const ownerStudioSetTrustedPerson = async (
+  setTrustedPersonRequest: SetTrustedPersonRequest,
+  options?: RequestInit,
+): Promise<TrustedPerson> => {
+  return customFetch<TrustedPerson>(getOwnerStudioSetTrustedPersonUrl(), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(setTrustedPersonRequest),
+  });
+};
+
+export const getOwnerStudioSetTrustedPersonMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof ownerStudioSetTrustedPerson>>,
+    TError,
+    { data: BodyType<SetTrustedPersonRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof ownerStudioSetTrustedPerson>>,
+  TError,
+  { data: BodyType<SetTrustedPersonRequest> },
+  TContext
+> => {
+  const mutationKey = ["ownerStudioSetTrustedPerson"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof ownerStudioSetTrustedPerson>>,
+    { data: BodyType<SetTrustedPersonRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return ownerStudioSetTrustedPerson(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type OwnerStudioSetTrustedPersonMutationResult = NonNullable<
+  Awaited<ReturnType<typeof ownerStudioSetTrustedPerson>>
+>;
+export type OwnerStudioSetTrustedPersonMutationBody =
+  BodyType<SetTrustedPersonRequest>;
+export type OwnerStudioSetTrustedPersonMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Set or update trusted recovery person
+ */
+export const useOwnerStudioSetTrustedPerson = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof ownerStudioSetTrustedPerson>>,
+    TError,
+    { data: BodyType<SetTrustedPersonRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof ownerStudioSetTrustedPerson>>,
+  TError,
+  { data: BodyType<SetTrustedPersonRequest> },
+  TContext
+> => {
+  return useMutation(getOwnerStudioSetTrustedPersonMutationOptions(options));
+};
+
+/**
+ * @summary Toggle payout-hidden flag (hide payment messages in viewer)
+ */
+export const getOwnerStudioSetPayoutHiddenUrl = () => {
+  return `/api/owner/account/payout-hidden`;
+};
+
+export const ownerStudioSetPayoutHidden = async (
+  ownerStudioSetPayoutHiddenBody: OwnerStudioSetPayoutHiddenBody,
+  options?: RequestInit,
+): Promise<OkResponse> => {
+  return customFetch<OkResponse>(getOwnerStudioSetPayoutHiddenUrl(), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(ownerStudioSetPayoutHiddenBody),
+  });
+};
+
+export const getOwnerStudioSetPayoutHiddenMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof ownerStudioSetPayoutHidden>>,
+    TError,
+    { data: BodyType<OwnerStudioSetPayoutHiddenBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof ownerStudioSetPayoutHidden>>,
+  TError,
+  { data: BodyType<OwnerStudioSetPayoutHiddenBody> },
+  TContext
+> => {
+  const mutationKey = ["ownerStudioSetPayoutHidden"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof ownerStudioSetPayoutHidden>>,
+    { data: BodyType<OwnerStudioSetPayoutHiddenBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return ownerStudioSetPayoutHidden(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type OwnerStudioSetPayoutHiddenMutationResult = NonNullable<
+  Awaited<ReturnType<typeof ownerStudioSetPayoutHidden>>
+>;
+export type OwnerStudioSetPayoutHiddenMutationBody =
+  BodyType<OwnerStudioSetPayoutHiddenBody>;
+export type OwnerStudioSetPayoutHiddenMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Toggle payout-hidden flag (hide payment messages in viewer)
+ */
+export const useOwnerStudioSetPayoutHidden = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof ownerStudioSetPayoutHidden>>,
+    TError,
+    { data: BodyType<OwnerStudioSetPayoutHiddenBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof ownerStudioSetPayoutHidden>>,
+  TError,
+  { data: BodyType<OwnerStudioSetPayoutHiddenBody> },
+  TContext
+> => {
+  return useMutation(getOwnerStudioSetPayoutHiddenMutationOptions(options));
+};
+
+/**
+ * @summary Delete owner account (soft-delete)
+ */
+export const getOwnerStudioDeleteAccountUrl = () => {
+  return `/api/owner/account/delete`;
+};
+
+export const ownerStudioDeleteAccount = async (
+  ownerStudioDeleteAccountBody: OwnerStudioDeleteAccountBody,
+  options?: RequestInit,
+): Promise<OkResponse> => {
+  return customFetch<OkResponse>(getOwnerStudioDeleteAccountUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(ownerStudioDeleteAccountBody),
+  });
+};
+
+export const getOwnerStudioDeleteAccountMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof ownerStudioDeleteAccount>>,
+    TError,
+    { data: BodyType<OwnerStudioDeleteAccountBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof ownerStudioDeleteAccount>>,
+  TError,
+  { data: BodyType<OwnerStudioDeleteAccountBody> },
+  TContext
+> => {
+  const mutationKey = ["ownerStudioDeleteAccount"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof ownerStudioDeleteAccount>>,
+    { data: BodyType<OwnerStudioDeleteAccountBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return ownerStudioDeleteAccount(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type OwnerStudioDeleteAccountMutationResult = NonNullable<
+  Awaited<ReturnType<typeof ownerStudioDeleteAccount>>
+>;
+export type OwnerStudioDeleteAccountMutationBody =
+  BodyType<OwnerStudioDeleteAccountBody>;
+export type OwnerStudioDeleteAccountMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete owner account (soft-delete)
+ */
+export const useOwnerStudioDeleteAccount = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof ownerStudioDeleteAccount>>,
+    TError,
+    { data: BodyType<OwnerStudioDeleteAccountBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof ownerStudioDeleteAccount>>,
+  TError,
+  { data: BodyType<OwnerStudioDeleteAccountBody> },
+  TContext
+> => {
+  return useMutation(getOwnerStudioDeleteAccountMutationOptions(options));
+};

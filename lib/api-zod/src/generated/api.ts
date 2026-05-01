@@ -35,6 +35,7 @@ export const OwnerAuthResponse = zod.object({
   trialUsedAt: zod.coerce.date().nullish(),
   trialEndsAt: zod.coerce.date().nullish(),
   isFounder: zod.boolean(),
+  payoutHidden: zod.boolean(),
   createdAt: zod.coerce.date(),
 });
 
@@ -52,6 +53,7 @@ export const GetMeResponse = zod.object({
   trialUsedAt: zod.coerce.date().nullish(),
   trialEndsAt: zod.coerce.date().nullish(),
   isFounder: zod.boolean(),
+  payoutHidden: zod.boolean(),
   createdAt: zod.coerce.date(),
 });
 
@@ -1305,4 +1307,295 @@ export const ViewerProfileResponse = zod.object({
       updatedAt: zod.coerce.date(),
     }),
   ),
+});
+
+/**
+ * @summary Begin Telegram bot deep-link login
+ */
+export const OwnerAuthStartResponse = zod.object({
+  sessionId: zod.string(),
+  deepLinkUrl: zod
+    .string()
+    .describe("https:\/\/t.me\/<bot>?start=auth_<nonce>"),
+  botUsername: zod.string(),
+  expiresAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Poll login session for approval
+ */
+export const OwnerAuthPollParams = zod.object({
+  sessionId: zod.coerce.string(),
+});
+
+export const OwnerAuthPollResponse = zod.object({
+  status: zod.enum(["pending", "approved", "expired", "rejected"]),
+  owner: zod
+    .object({
+      id: zod.number(),
+      telegramId: zod.string(),
+      username: zod.string().nullish(),
+      firstName: zod.string().nullish(),
+      lastName: zod.string().nullish(),
+      tariff: zod.enum(["BEPUL", "CORE", "PLUS", "BUSINESS"]),
+      humoCardLast4: zod.string().nullish(),
+      trialUsedAt: zod.coerce.date().nullish(),
+      trialEndsAt: zod.coerce.date().nullish(),
+      isFounder: zod.boolean(),
+      payoutHidden: zod.boolean(),
+      createdAt: zod.coerce.date(),
+    })
+    .nullish(),
+});
+
+/**
+ * @summary Clear owner cookie session
+ */
+export const OwnerAuthLogoutResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+/**
+ * @summary Resolve cookie session to owner profile
+ */
+export const OwnerAuthMeResponse = zod.object({
+  owner: zod.object({
+    id: zod.number(),
+    telegramId: zod.string(),
+    username: zod.string().nullish(),
+    firstName: zod.string().nullish(),
+    lastName: zod.string().nullish(),
+    tariff: zod.enum(["BEPUL", "CORE", "PLUS", "BUSINESS"]),
+    humoCardLast4: zod.string().nullish(),
+    trialUsedAt: zod.coerce.date().nullish(),
+    trialEndsAt: zod.coerce.date().nullish(),
+    isFounder: zod.boolean(),
+    payoutHidden: zod.boolean(),
+    createdAt: zod.coerce.date(),
+  }),
+  botCount: zod.number(),
+  tariffLimits: zod.object({
+    tariff: zod.enum(["BEPUL", "CORE", "PLUS", "BUSINESS"]),
+    maxBots: zod.number(),
+    canMonetize: zod.boolean(),
+    canCustomBranding: zod.boolean(),
+    canDetailedStats: zod.boolean(),
+    commissionPct: zod.number(),
+  }),
+});
+
+/**
+ * @summary List the signed-in owner's bots
+ */
+export const OwnerStudioListBotsResponseItem = zod.object({
+  id: zod.number(),
+  botUsername: zod.string(),
+  botName: zod.string(),
+  logoUrl: zod.string().nullish(),
+  slogan: zod.string().nullish(),
+  premiumPriceUzs: zod.number(),
+  isActive: zod.boolean(),
+  viewerCount: zod.number(),
+  contentCount: zod.number(),
+  monthlyRevenueUzs: zod.number(),
+  createdAt: zod.coerce.date(),
+});
+export const OwnerStudioListBotsResponse = zod.array(
+  OwnerStudioListBotsResponseItem,
+);
+
+/**
+ * @summary Add a new bot via BotFather token
+ */
+export const OwnerStudioAddBotBody = zod.object({
+  botToken: zod.string().describe("BotFather token (e.g. 123456:ABC...)"),
+});
+
+/**
+ * @summary Statistics for a single bot, gated by owner tier
+ */
+export const OwnerStudioBotStatsParams = zod.object({
+  botId: zod.coerce.number(),
+});
+
+export const ownerStudioBotStatsQueryRangeDefault = `month`;
+
+export const OwnerStudioBotStatsQueryParams = zod.object({
+  range: zod
+    .enum(["today", "week", "month", "quarter", "all"])
+    .default(ownerStudioBotStatsQueryRangeDefault),
+});
+
+export const OwnerStudioBotStatsResponse = zod.object({
+  botId: zod.number(),
+  tier: zod.enum(["BEPUL", "CORE", "PLUS", "BUSINESS"]),
+  kpi: zod.object({
+    viewersToday: zod.number(),
+    viewersWeek: zod.number(),
+    viewersMonth: zod.number(),
+    viewersQuarter: zod.number(),
+    viewersAll: zod.number(),
+    revenueToday: zod.number(),
+    revenueWeek: zod.number(),
+    revenueMonth: zod.number(),
+    revenueQuarter: zod.number(),
+    revenueAll: zod.number(),
+  }),
+  timeline: zod
+    .array(
+      zod.object({
+        date: zod.string(),
+        viewers: zod.number(),
+        revenue: zod.number(),
+      }),
+    )
+    .optional(),
+  genres: zod
+    .array(
+      zod.object({
+        label: zod.string(),
+        value: zod.number(),
+      }),
+    )
+    .optional(),
+  peakHours: zod
+    .array(
+      zod.object({
+        label: zod.string(),
+        value: zod.number(),
+      }),
+    )
+    .optional(),
+  premiumConversionPct: zod.number().nullish(),
+});
+
+/**
+ * @summary Current tariff snapshot for the signed-in owner
+ */
+export const OwnerStudioGetTariffResponse = zod.object({
+  tariff: zod.enum(["BEPUL", "CORE", "PLUS", "BUSINESS"]),
+  expiresAt: zod.coerce.date().nullish(),
+  trialEndsAt: zod.coerce.date().nullish(),
+  pendingTariff: zod.enum(["BEPUL", "CORE", "PLUS", "BUSINESS"]).nullish(),
+  limits: zod.object({
+    tariff: zod.enum(["BEPUL", "CORE", "PLUS", "BUSINESS"]),
+    maxBots: zod.number(),
+    canMonetize: zod.boolean(),
+    canCustomBranding: zod.boolean(),
+    canDetailedStats: zod.boolean(),
+    commissionPct: zod.number(),
+  }),
+});
+
+/**
+ * @summary Request a tariff upgrade with HUMO receipt
+ */
+export const OwnerStudioRequestTariffUpgradeBody = zod.object({
+  toTariff: zod.enum(["CORE", "PLUS", "BUSINESS"]),
+  receiptUrl: zod.string().describe("Direct URL to uploaded receipt image"),
+});
+
+/**
+ * @summary List tariff payment history
+ */
+export const OwnerStudioListTariffPaymentsResponseItem = zod.object({
+  id: zod.number(),
+  ownerId: zod.number(),
+  fromTariff: zod.enum(["BEPUL", "CORE", "PLUS", "BUSINESS"]),
+  toTariff: zod.enum(["BEPUL", "CORE", "PLUS", "BUSINESS"]),
+  amountUzs: zod.number(),
+  receiptUrl: zod.string().nullish(),
+  status: zod.enum(["pending", "approved", "rejected"]),
+  rejectReason: zod.string().nullish(),
+  createdAt: zod.coerce.date(),
+});
+export const OwnerStudioListTariffPaymentsResponse = zod.array(
+  OwnerStudioListTariffPaymentsResponseItem,
+);
+
+/**
+ * @summary Owner payout card (masked)
+ */
+export const OwnerStudioGetPayoutCardResponse = zod.object({
+  cardLast4: zod.string().nullish(),
+  holderName: zod.string().nullish(),
+  cardNetwork: zod.enum(["HUMO", "UZCARD"]).nullish(),
+});
+
+/**
+ * @summary Set or update owner payout card
+ */
+export const OwnerStudioSetPayoutCardBody = zod.object({
+  cardNumber: zod.string().describe("16 digits, will be stored encrypted"),
+  holderName: zod.string(),
+  cardNetwork: zod.enum(["HUMO", "UZCARD"]),
+});
+
+export const OwnerStudioSetPayoutCardResponse = zod.object({
+  cardLast4: zod.string().nullish(),
+  holderName: zod.string().nullish(),
+  cardNetwork: zod.enum(["HUMO", "UZCARD"]).nullish(),
+});
+
+/**
+ * @summary List owner payout history
+ */
+export const OwnerStudioListPayoutsResponseItem = zod.object({
+  id: zod.number(),
+  periodStart: zod.coerce.date(),
+  periodEnd: zod.coerce.date(),
+  grossUzs: zod.number(),
+  commissionPct: zod.number(),
+  commissionUzs: zod.number(),
+  netUzs: zod.number(),
+  cardLast4: zod.string().nullish(),
+  status: zod.enum(["pending", "paid", "failed"]),
+  paidAt: zod.coerce.date().nullish(),
+  createdAt: zod.coerce.date(),
+});
+export const OwnerStudioListPayoutsResponse = zod.array(
+  OwnerStudioListPayoutsResponseItem,
+);
+
+/**
+ * @summary Trusted recovery person
+ */
+export const OwnerStudioGetTrustedPersonResponse = zod.object({
+  telegramId: zod.string().nullish(),
+  username: zod.string().nullish(),
+});
+
+/**
+ * @summary Set or update trusted recovery person
+ */
+export const OwnerStudioSetTrustedPersonBody = zod.object({
+  telegramId: zod.string(),
+  username: zod.string().nullish(),
+});
+
+export const OwnerStudioSetTrustedPersonResponse = zod.object({
+  telegramId: zod.string().nullish(),
+  username: zod.string().nullish(),
+});
+
+/**
+ * @summary Toggle payout-hidden flag (hide payment messages in viewer)
+ */
+export const OwnerStudioSetPayoutHiddenBody = zod.object({
+  payoutHidden: zod.boolean(),
+});
+
+export const OwnerStudioSetPayoutHiddenResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+/**
+ * @summary Delete owner account (soft-delete)
+ */
+export const OwnerStudioDeleteAccountBody = zod.object({
+  confirm: zod.string().describe("Must equal 'O'CHIRISH'"),
+});
+
+export const OwnerStudioDeleteAccountResponse = zod.object({
+  ok: zod.boolean(),
 });

@@ -20,6 +20,10 @@ tags:
     description: TMDB metadata proxy
   - name: viewer
     description: Mini-app viewer endpoints (Telegram WebApp initData auth)
+  - name: owner-auth
+    description: Owner Studio web login via Telegram bot deep link
+  - name: owner-studio
+    description: Owner-facing studio endpoints (cookie session)
 
 security:
   - DevTelegramId: []
@@ -930,8 +934,316 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ViewerProfile" }
 
+  /owner-auth/start:
+    post:
+      operationId: ownerAuthStart
+      tags: [owner-auth]
+      summary: Begin Telegram bot deep-link login
+      security: []
+      responses:
+        "200":
+          description: Session created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OwnerAuthStartResponse" }
+
+  /owner-auth/poll/{sessionId}:
+    get:
+      operationId: ownerAuthPoll
+      tags: [owner-auth]
+      summary: Poll login session for approval
+      security: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Current session status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OwnerAuthPollResponse" }
+        "404":
+          description: Unknown or expired session
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+
+  /owner-auth/logout:
+    post:
+      operationId: ownerAuthLogout
+      tags: [owner-auth]
+      summary: Clear owner cookie session
+      security:
+        - OwnerCookie: []
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OkResponse" }
+
+  /owner-auth/me:
+    get:
+      operationId: ownerAuthMe
+      tags: [owner-auth]
+      summary: Resolve cookie session to owner profile
+      security:
+        - OwnerCookie: []
+      responses:
+        "200":
+          description: Authenticated owner
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OwnerStudioMe" }
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+
+  /owner/bots:
+    get:
+      operationId: ownerStudioListBots
+      tags: [owner-studio]
+      summary: List the signed-in owner's bots
+      security:
+        - OwnerCookie: []
+      responses:
+        "200":
+          description: List of owner bots
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/OwnerStudioBot" }
+    post:
+      operationId: ownerStudioAddBot
+      tags: [owner-studio]
+      summary: Add a new bot via BotFather token
+      security:
+        - OwnerCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateBotRequest" }
+      responses:
+        "201":
+          description: Bot added
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OwnerStudioBot" }
+
+  /owner/bots/{botId}/stats:
+    get:
+      operationId: ownerStudioBotStats
+      tags: [owner-studio]
+      summary: Statistics for a single bot, gated by owner tier
+      security:
+        - OwnerCookie: []
+      parameters:
+        - name: botId
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: range
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [today, week, month, quarter, all]
+            default: month
+      responses:
+        "200":
+          description: Stats payload (shape depends on tier)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OwnerBotStats" }
+
+  /owner/tariff:
+    get:
+      operationId: ownerStudioGetTariff
+      tags: [owner-studio]
+      summary: Current tariff snapshot for the signed-in owner
+      security:
+        - OwnerCookie: []
+      responses:
+        "200":
+          description: Tariff snapshot
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OwnerTariffSnapshot" }
+
+  /owner/tariff/request-upgrade:
+    post:
+      operationId: ownerStudioRequestTariffUpgrade
+      tags: [owner-studio]
+      summary: Request a tariff upgrade with HUMO receipt
+      security:
+        - OwnerCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TariffUpgradeRequest" }
+      responses:
+        "201":
+          description: Pending tariff payment created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TariffPayment" }
+
+  /owner/tariff/payments:
+    get:
+      operationId: ownerStudioListTariffPayments
+      tags: [owner-studio]
+      summary: List tariff payment history
+      security:
+        - OwnerCookie: []
+      responses:
+        "200":
+          description: Tariff payments history
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/TariffPayment" }
+
+  /owner/payout-card:
+    get:
+      operationId: ownerStudioGetPayoutCard
+      tags: [owner-studio]
+      summary: Owner payout card (masked)
+      security:
+        - OwnerCookie: []
+      responses:
+        "200":
+          description: Payout card snapshot
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PayoutCard" }
+    put:
+      operationId: ownerStudioSetPayoutCard
+      tags: [owner-studio]
+      summary: Set or update owner payout card
+      security:
+        - OwnerCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SetPayoutCardRequest" }
+      responses:
+        "200":
+          description: Updated card
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PayoutCard" }
+
+  /owner/payouts:
+    get:
+      operationId: ownerStudioListPayouts
+      tags: [owner-studio]
+      summary: List owner payout history
+      security:
+        - OwnerCookie: []
+      responses:
+        "200":
+          description: Payouts history
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/OwnerPayout" }
+
+  /owner/trusted-person:
+    get:
+      operationId: ownerStudioGetTrustedPerson
+      tags: [owner-studio]
+      summary: Trusted recovery person
+      security:
+        - OwnerCookie: []
+      responses:
+        "200":
+          description: Trusted person snapshot
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TrustedPerson" }
+    put:
+      operationId: ownerStudioSetTrustedPerson
+      tags: [owner-studio]
+      summary: Set or update trusted recovery person
+      security:
+        - OwnerCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SetTrustedPersonRequest" }
+      responses:
+        "200":
+          description: Updated trusted person
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TrustedPerson" }
+
+  /owner/account/payout-hidden:
+    put:
+      operationId: ownerStudioSetPayoutHidden
+      tags: [owner-studio]
+      summary: Toggle payout-hidden flag (hide payment messages in viewer)
+      security:
+        - OwnerCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [payoutHidden]
+              properties:
+                payoutHidden: { type: boolean }
+      responses:
+        "200":
+          description: Updated flag
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OkResponse" }
+
+  /owner/account/delete:
+    post:
+      operationId: ownerStudioDeleteAccount
+      tags: [owner-studio]
+      summary: Delete owner account (soft-delete)
+      security:
+        - OwnerCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirm]
+              properties:
+                confirm: { type: string, description: "Must equal 'O'CHIRISH'" }
+      responses:
+        "200":
+          description: Account scheduled for deletion
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OkResponse" }
+
 components:
   securitySchemes:
+    OwnerCookie:
+      type: apiKey
+      in: cookie
+      name: owner_sid
+      description: |
+        Signed httpOnly cookie set by /owner-auth/poll once the Telegram
+        deep-link login has been confirmed in the support bot.
     DevTelegramId:
       type: apiKey
       in: header
@@ -962,9 +1274,207 @@ components:
         message: { type: string }
       required: [error, message]
 
+    OkResponse:
+      type: object
+      properties:
+        ok: { type: boolean }
+      required: [ok]
+
     Tariff:
       type: string
       enum: [BEPUL, CORE, PLUS, BUSINESS]
+
+    OwnerAuthStartResponse:
+      type: object
+      properties:
+        sessionId: { type: string }
+        deepLinkUrl: { type: string, description: "https://t.me/<bot>?start=auth_<nonce>" }
+        botUsername: { type: string }
+        expiresAt: { type: string, format: date-time }
+      required: [sessionId, deepLinkUrl, botUsername, expiresAt]
+
+    OwnerAuthPollResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [pending, approved, expired, rejected]
+        owner:
+          allOf:
+            - $ref: "#/components/schemas/Owner"
+          nullable: true
+      required: [status]
+
+    OwnerStudioMe:
+      type: object
+      properties:
+        owner: { $ref: "#/components/schemas/Owner" }
+        botCount: { type: integer }
+        tariffLimits: { $ref: "#/components/schemas/TariffLimits" }
+      required: [owner, botCount, tariffLimits]
+
+    TariffLimits:
+      type: object
+      properties:
+        tariff: { $ref: "#/components/schemas/Tariff" }
+        maxBots: { type: integer }
+        canMonetize: { type: boolean }
+        canCustomBranding: { type: boolean }
+        canDetailedStats: { type: boolean }
+        commissionPct: { type: integer }
+      required: [tariff, maxBots, canMonetize, canCustomBranding, canDetailedStats, commissionPct]
+
+    OwnerStudioBot:
+      type: object
+      properties:
+        id: { type: integer }
+        botUsername: { type: string }
+        botName: { type: string }
+        logoUrl: { type: string, nullable: true }
+        slogan: { type: string, nullable: true }
+        premiumPriceUzs: { type: integer }
+        isActive: { type: boolean }
+        viewerCount: { type: integer }
+        contentCount: { type: integer }
+        monthlyRevenueUzs: { type: integer }
+        createdAt: { type: string, format: date-time }
+      required: [id, botUsername, botName, premiumPriceUzs, isActive, viewerCount, contentCount, monthlyRevenueUzs, createdAt]
+
+    OwnerBotStatsKpi:
+      type: object
+      properties:
+        viewersToday: { type: integer }
+        viewersWeek: { type: integer }
+        viewersMonth: { type: integer }
+        viewersQuarter: { type: integer }
+        viewersAll: { type: integer }
+        revenueToday: { type: integer }
+        revenueWeek: { type: integer }
+        revenueMonth: { type: integer }
+        revenueQuarter: { type: integer }
+        revenueAll: { type: integer }
+      required: [viewersToday, viewersWeek, viewersMonth, viewersQuarter, viewersAll, revenueToday, revenueWeek, revenueMonth, revenueQuarter, revenueAll]
+
+    OwnerBotStatsPoint:
+      type: object
+      properties:
+        date: { type: string }
+        viewers: { type: integer }
+        revenue: { type: integer }
+      required: [date, viewers, revenue]
+
+    OwnerBotStatsBreakdown:
+      type: object
+      properties:
+        label: { type: string }
+        value: { type: integer }
+      required: [label, value]
+
+    OwnerBotStats:
+      type: object
+      properties:
+        botId: { type: integer }
+        tier: { $ref: "#/components/schemas/Tariff" }
+        kpi: { $ref: "#/components/schemas/OwnerBotStatsKpi" }
+        timeline:
+          type: array
+          items: { $ref: "#/components/schemas/OwnerBotStatsPoint" }
+        genres:
+          type: array
+          items: { $ref: "#/components/schemas/OwnerBotStatsBreakdown" }
+        peakHours:
+          type: array
+          items: { $ref: "#/components/schemas/OwnerBotStatsBreakdown" }
+        premiumConversionPct: { type: number, nullable: true }
+      required: [botId, tier, kpi]
+
+    OwnerTariffSnapshot:
+      type: object
+      properties:
+        tariff: { $ref: "#/components/schemas/Tariff" }
+        expiresAt: { type: string, format: date-time, nullable: true }
+        trialEndsAt: { type: string, format: date-time, nullable: true }
+        pendingTariff: { $ref: "#/components/schemas/Tariff", nullable: true }
+        limits: { $ref: "#/components/schemas/TariffLimits" }
+      required: [tariff, limits]
+
+    TariffUpgradeRequest:
+      type: object
+      properties:
+        toTariff:
+          type: string
+          enum: [CORE, PLUS, BUSINESS]
+        receiptUrl: { type: string, description: "Direct URL to uploaded receipt image" }
+      required: [toTariff, receiptUrl]
+
+    TariffPayment:
+      type: object
+      properties:
+        id: { type: integer }
+        ownerId: { type: integer }
+        fromTariff: { $ref: "#/components/schemas/Tariff" }
+        toTariff: { $ref: "#/components/schemas/Tariff" }
+        amountUzs: { type: integer }
+        receiptUrl: { type: string, nullable: true }
+        status:
+          type: string
+          enum: [pending, approved, rejected]
+        rejectReason: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+      required: [id, ownerId, fromTariff, toTariff, amountUzs, status, createdAt]
+
+    PayoutCard:
+      type: object
+      properties:
+        cardLast4: { type: string, nullable: true }
+        holderName: { type: string, nullable: true }
+        cardNetwork:
+          type: string
+          enum: [HUMO, UZCARD]
+          nullable: true
+      required: []
+
+    SetPayoutCardRequest:
+      type: object
+      properties:
+        cardNumber: { type: string, description: "16 digits, will be stored encrypted" }
+        holderName: { type: string }
+        cardNetwork:
+          type: string
+          enum: [HUMO, UZCARD]
+      required: [cardNumber, holderName, cardNetwork]
+
+    OwnerPayout:
+      type: object
+      properties:
+        id: { type: integer }
+        periodStart: { type: string, format: date-time }
+        periodEnd: { type: string, format: date-time }
+        grossUzs: { type: integer }
+        commissionPct: { type: integer }
+        commissionUzs: { type: integer }
+        netUzs: { type: integer }
+        cardLast4: { type: string, nullable: true }
+        status:
+          type: string
+          enum: [pending, paid, failed]
+        paidAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+      required: [id, periodStart, periodEnd, grossUzs, commissionPct, commissionUzs, netUzs, status, createdAt]
+
+    TrustedPerson:
+      type: object
+      properties:
+        telegramId: { type: string, nullable: true }
+        username: { type: string, nullable: true }
+      required: []
+
+    SetTrustedPersonRequest:
+      type: object
+      properties:
+        telegramId: { type: string }
+        username: { type: string, nullable: true }
+      required: [telegramId]
 
     Owner:
       type: object
@@ -979,8 +1489,9 @@ components:
         trialUsedAt: { type: string, format: date-time, nullable: true }
         trialEndsAt: { type: string, format: date-time, nullable: true }
         isFounder: { type: boolean }
+        payoutHidden: { type: boolean }
         createdAt: { type: string, format: date-time }
-      required: [id, telegramId, tariff, isFounder, createdAt]
+      required: [id, telegramId, tariff, isFounder, payoutHidden, createdAt]
 
     OwnerAuthRequest:
       type: object

@@ -10,3 +10,4 @@ export * from "./bans";
 export * from "./support";
 export * from "./referrals";
 export * from "./favorites";
+export * from "./owner-auth";

@@ -14,6 +14,10 @@ export interface ErrorResponse {
   message: string;
 }
 
+export interface OkResponse {
+  ok: boolean;
+}
+
 export type Tariff = (typeof Tariff)[keyof typeof Tariff];
 
 export const Tariff = {
@@ -21,6 +25,24 @@ export const Tariff = {
   CORE: "CORE",
   PLUS: "PLUS",
   BUSINESS: "BUSINESS",
+} as const;
+
+export interface OwnerAuthStartResponse {
+  sessionId: string;
+  /** https://t.me/<bot>?start=auth_<nonce> */
+  deepLinkUrl: string;
+  botUsername: string;
+  expiresAt: string;
+}
+
+export type OwnerAuthPollResponseStatus =
+  (typeof OwnerAuthPollResponseStatus)[keyof typeof OwnerAuthPollResponseStatus];
+
+export const OwnerAuthPollResponseStatus = {
+  pending: "pending",
+  approved: "approved",
+  expired: "expired",
+  rejected: "rejected",
 } as const;
 
 export interface Owner {
@@ -34,7 +56,183 @@ export interface Owner {
   trialUsedAt?: string | null;
   trialEndsAt?: string | null;
   isFounder: boolean;
+  payoutHidden: boolean;
   createdAt: string;
+}
+
+export interface OwnerAuthPollResponse {
+  status: OwnerAuthPollResponseStatus;
+  owner?: Owner | null;
+}
+
+export interface TariffLimits {
+  tariff: Tariff;
+  maxBots: number;
+  canMonetize: boolean;
+  canCustomBranding: boolean;
+  canDetailedStats: boolean;
+  commissionPct: number;
+}
+
+export interface OwnerStudioMe {
+  owner: Owner;
+  botCount: number;
+  tariffLimits: TariffLimits;
+}
+
+export interface OwnerStudioBot {
+  id: number;
+  botUsername: string;
+  botName: string;
+  logoUrl?: string | null;
+  slogan?: string | null;
+  premiumPriceUzs: number;
+  isActive: boolean;
+  viewerCount: number;
+  contentCount: number;
+  monthlyRevenueUzs: number;
+  createdAt: string;
+}
+
+export interface OwnerBotStatsKpi {
+  viewersToday: number;
+  viewersWeek: number;
+  viewersMonth: number;
+  viewersQuarter: number;
+  viewersAll: number;
+  revenueToday: number;
+  revenueWeek: number;
+  revenueMonth: number;
+  revenueQuarter: number;
+  revenueAll: number;
+}
+
+export interface OwnerBotStatsPoint {
+  date: string;
+  viewers: number;
+  revenue: number;
+}
+
+export interface OwnerBotStatsBreakdown {
+  label: string;
+  value: number;
+}
+
+export interface OwnerBotStats {
+  botId: number;
+  tier: Tariff;
+  kpi: OwnerBotStatsKpi;
+  timeline?: OwnerBotStatsPoint[];
+  genres?: OwnerBotStatsBreakdown[];
+  peakHours?: OwnerBotStatsBreakdown[];
+  premiumConversionPct?: number | null;
+}
+
+export interface OwnerTariffSnapshot {
+  tariff: Tariff;
+  expiresAt?: string | null;
+  trialEndsAt?: string | null;
+  pendingTariff?: Tariff | null;
+  limits: TariffLimits;
+}
+
+export type TariffUpgradeRequestToTariff =
+  (typeof TariffUpgradeRequestToTariff)[keyof typeof TariffUpgradeRequestToTariff];
+
+export const TariffUpgradeRequestToTariff = {
+  CORE: "CORE",
+  PLUS: "PLUS",
+  BUSINESS: "BUSINESS",
+} as const;
+
+export interface TariffUpgradeRequest {
+  toTariff: TariffUpgradeRequestToTariff;
+  /** Direct URL to uploaded receipt image */
+  receiptUrl: string;
+}
+
+export type TariffPaymentStatus =
+  (typeof TariffPaymentStatus)[keyof typeof TariffPaymentStatus];
+
+export const TariffPaymentStatus = {
+  pending: "pending",
+  approved: "approved",
+  rejected: "rejected",
+} as const;
+
+export interface TariffPayment {
+  id: number;
+  ownerId: number;
+  fromTariff: Tariff;
+  toTariff: Tariff;
+  amountUzs: number;
+  receiptUrl?: string | null;
+  status: TariffPaymentStatus;
+  rejectReason?: string | null;
+  createdAt: string;
+}
+
+export type PayoutCardCardNetwork =
+  | (typeof PayoutCardCardNetwork)[keyof typeof PayoutCardCardNetwork]
+  | null;
+
+export const PayoutCardCardNetwork = {
+  HUMO: "HUMO",
+  UZCARD: "UZCARD",
+} as const;
+
+export interface PayoutCard {
+  cardLast4?: string | null;
+  holderName?: string | null;
+  cardNetwork?: PayoutCardCardNetwork;
+}
+
+export type SetPayoutCardRequestCardNetwork =
+  (typeof SetPayoutCardRequestCardNetwork)[keyof typeof SetPayoutCardRequestCardNetwork];
+
+export const SetPayoutCardRequestCardNetwork = {
+  HUMO: "HUMO",
+  UZCARD: "UZCARD",
+} as const;
+
+export interface SetPayoutCardRequest {
+  /** 16 digits, will be stored encrypted */
+  cardNumber: string;
+  holderName: string;
+  cardNetwork: SetPayoutCardRequestCardNetwork;
+}
+
+export type OwnerPayoutStatus =
+  (typeof OwnerPayoutStatus)[keyof typeof OwnerPayoutStatus];
+
+export const OwnerPayoutStatus = {
+  pending: "pending",
+  paid: "paid",
+  failed: "failed",
+} as const;
+
+export interface OwnerPayout {
+  id: number;
+  periodStart: string;
+  periodEnd: string;
+  grossUzs: number;
+  commissionPct: number;
+  commissionUzs: number;
+  netUzs: number;
+  cardLast4?: string | null;
+  status: OwnerPayoutStatus;
+  paidAt?: string | null;
+  createdAt: string;
+}
+
+export interface TrustedPerson {
+  telegramId?: string | null;
+  username?: string | null;
+}
+
+export interface SetTrustedPersonRequest {
+  telegramId: string;
+  username?: string | null;
 }
 
 export interface OwnerAuthRequest {
@@ -693,3 +891,27 @@ export const ViewerSearchKind = {
   movie: "movie",
   series: "series",
 } as const;
+
+export type OwnerStudioBotStatsParams = {
+  range?: OwnerStudioBotStatsRange;
+};
+
+export type OwnerStudioBotStatsRange =
+  (typeof OwnerStudioBotStatsRange)[keyof typeof OwnerStudioBotStatsRange];
+
+export const OwnerStudioBotStatsRange = {
+  today: "today",
+  week: "week",
+  month: "month",
+  quarter: "quarter",
+  all: "all",
+} as const;
+
+export type OwnerStudioSetPayoutHiddenBody = {
+  payoutHidden: boolean;
+};
+
+export type OwnerStudioDeleteAccountBody = {
+  /** Must equal 'O'CHIRISH' */
+  confirm: string;
+};

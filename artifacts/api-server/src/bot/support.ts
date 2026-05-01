@@ -12,6 +12,8 @@ import {
   ValidationError,
   DURATION_DAYS,
 } from "../lib/paymentService";
+import { approveAuthSession, rejectAuthSession } from "../routes/owner-auth";
+import { approveTariffPayment, rejectTariffPayment } from "../routes/owner-tariff";
 
 // ---------- Constants ----------
 
@@ -114,10 +116,32 @@ function durationLabel(d: string): string {
 export function buildSupportBot(token: string): Telegraf {
   const bot = new Telegraf(token);
 
-  // /start [pay_<botId>_<kind>_<id>]
+  // /start [pay_<botId>_<kind>_<id>] | [auth_<nonce>]
   bot.start(async (ctx) => {
     const tg = BigInt(ctx.from.id);
     const payload = ctx.startPayload?.trim() ?? "";
+
+    // Studio web login deep link: auth_<nonce>
+    if (payload.startsWith("auth_")) {
+      const nonce = payload.slice(5);
+      if (!nonce) {
+        await ctx.reply("Login havolasi noto'g'ri.");
+        return;
+      }
+      await ctx.reply(
+        [
+          "Studio'ga kirish.",
+          "",
+          "Telegram hisobingiz bilan saytga kirishni xohlaysizmi?",
+          "Agar siz bu havolani bosmagan bo'lsangiz, «Bekor qilish» tugmasini bosing.",
+        ].join("\n"),
+        Markup.inlineKeyboard([
+          [Markup.button.callback("Tasdiqlash", `auth:approve:${nonce}`)],
+          [Markup.button.callback("Bekor qilish", `auth:reject:${nonce}`)],
+        ]),
+      );
+      return;
+    }
 
     // Founder admin onboarding
     if (isFounder(tg)) {
@@ -459,11 +483,184 @@ export function buildSupportBot(token: string): Telegraf {
     }
   });
 
+  // Studio web login: approve / reject
+  bot.action(/^auth:(approve|reject):(.+)$/, async (ctx) => {
+    const tg = BigInt(ctx.from.id);
+    const action = ctx.match[1]!;
+    const nonce = ctx.match[2]!;
+
+    if (action === "reject") {
+      await rejectAuthSession(nonce);
+      await ctx.answerCbQuery("Bekor qilindi");
+      try {
+        await ctx.editMessageText("Login bekor qilindi.");
+      } catch {}
+      return;
+    }
+
+    let owner = (
+      await db.select().from(ownersTable).where(eq(ownersTable.telegramId, tg)).limit(1)
+    )[0];
+    if (!owner) {
+      const fromUsername = ctx.from.username ?? null;
+      const firstName = ctx.from.first_name ?? null;
+      const lastName = ctx.from.last_name ?? null;
+      const [created] = await db
+        .insert(ownersTable)
+        .values({
+          telegramId: tg,
+          username: fromUsername,
+          firstName,
+          lastName,
+          tariff: "BEPUL",
+        })
+        .returning();
+      if (!created) {
+        await ctx.answerCbQuery("Xatolik. Qaytadan urinib ko'ring.", { show_alert: true });
+        return;
+      }
+      owner = created;
+      // newly registered owner: notify support group? skip for now.
+    }
+
+    const r = await approveAuthSession({ nonce, ownerId: owner.id });
+    if (!r.ok) {
+      const msg =
+        r.reason === "expired"
+          ? "Sessiya muddati tugadi. Saytda «Telegram orqali kirish» tugmasini qaytadan bosing."
+          : r.reason === "already"
+            ? "Bu havola allaqachon ishlatilgan."
+            : "Sessiya topilmadi.";
+      await ctx.answerCbQuery(msg, { show_alert: true });
+      try {
+        await ctx.editMessageText(msg);
+      } catch {}
+      return;
+    }
+    await ctx.answerCbQuery("Tasdiqlandi");
+    try {
+      await ctx.editMessageText("Studio'ga kirildi. Sayt avtomatik ravishda yangilanadi.");
+    } catch {}
+  });
+
+  // Admin: tariff payment approve / reject
+  bot.action(/^tarpay:(approve|reject):(\d+)$/, async (ctx) => {
+    const tg = BigInt(ctx.from.id);
+    if (!isFounder(tg)) {
+      await ctx.answerCbQuery("Ruxsat yo'q", { show_alert: true });
+      return;
+    }
+    const action = ctx.match[1]!;
+    const paymentId = Number(ctx.match[2]!);
+    if (action === "approve") {
+      const r = await approveTariffPayment(paymentId, tg);
+      if (!r.ok) {
+        await ctx.answerCbQuery(r.reason === "already" ? "Allaqachon ko'rib chiqilgan" : "Topilmadi", {
+          show_alert: true,
+        });
+        try { await ctx.editMessageReplyMarkup(undefined); } catch {}
+        return;
+      }
+      await ctx.answerCbQuery("Tasdiqlandi");
+      try {
+        const prev =
+          ctx.callbackQuery.message && "caption" in ctx.callbackQuery.message
+            ? ctx.callbackQuery.message.caption ?? ""
+            : "";
+        await ctx.editMessageCaption(prev + "\n\nTasdiqlandi");
+      } catch {}
+      try { await ctx.editMessageReplyMarkup(undefined); } catch {}
+    } else {
+      const r = await rejectTariffPayment(paymentId, "Admin tomonidan rad etildi", tg);
+      if (!r.ok) {
+        await ctx.answerCbQuery(r.reason === "already" ? "Allaqachon ko'rib chiqilgan" : "Topilmadi", {
+          show_alert: true,
+        });
+        try { await ctx.editMessageReplyMarkup(undefined); } catch {}
+        return;
+      }
+      await ctx.answerCbQuery("Rad etildi");
+      try {
+        const prev =
+          ctx.callbackQuery.message && "caption" in ctx.callbackQuery.message
+            ? ctx.callbackQuery.message.caption ?? ""
+            : "";
+        await ctx.editMessageCaption(prev + "\n\nRad etildi");
+      } catch {}
+      try { await ctx.editMessageReplyMarkup(undefined); } catch {}
+    }
+  });
+
   bot.catch((err, ctx) => {
     logger.error({ err, updateType: ctx.updateType }, "Support bot handler error");
   });
 
   return bot;
+}
+
+// ---------- External notifications ----------
+
+function fmtUzs2(n: number): string {
+  return n.toLocaleString("en-US").replace(/,/g, " ");
+}
+
+export async function notifyAdminTariffPayment(input: {
+  paymentId: number;
+  ownerId: number;
+  ownerLabel: string;
+  fromTariff: string;
+  toTariff: string;
+  amountUzs: number;
+  receiptUrl: string;
+}): Promise<void> {
+  if (!supportBot) {
+    logger.warn({ paymentId: input.paymentId }, "Support bot not running, skip tariff notify");
+    return;
+  }
+  if (founderTelegramIds.size === 0) await refreshFounders();
+  const caption = [
+    "Yangi tarif to'lovi",
+    `Egasi: ${input.ownerLabel} (#${input.ownerId})`,
+    `${input.fromTariff} → ${input.toTariff}`,
+    `Summa: ${fmtUzs2(input.amountUzs)} UZS`,
+  ].join("\n");
+  const kb = Markup.inlineKeyboard([
+    [Markup.button.callback("Tasdiqlash", `tarpay:approve:${input.paymentId}`)],
+    [Markup.button.callback("Rad etish", `tarpay:reject:${input.paymentId}`)],
+  ]);
+  for (const adminTg of founderTelegramIds) {
+    try {
+      // receiptUrl can be a Telegram file_id, an http(s) URL, or a data URL.
+      if (/^https?:\/\//i.test(input.receiptUrl)) {
+        await supportBot.telegram.sendPhoto(adminTg, input.receiptUrl, { caption, ...kb });
+      } else if (input.receiptUrl.startsWith("data:")) {
+        const m = /^data:[^;]+;base64,(.+)$/.exec(input.receiptUrl);
+        if (m && m[1]) {
+          const buf = Buffer.from(m[1], "base64");
+          await supportBot.telegram.sendPhoto(
+            adminTg,
+            { source: buf },
+            { caption, ...kb },
+          );
+        } else {
+          await supportBot.telegram.sendMessage(adminTg, caption, kb);
+        }
+      } else {
+        // Assume Telegram file_id
+        try {
+          await supportBot.telegram.sendPhoto(adminTg, input.receiptUrl, { caption, ...kb });
+        } catch {
+          await supportBot.telegram.sendMessage(
+            adminTg,
+            `${caption}\n\nChek: ${input.receiptUrl}`,
+            kb,
+          );
+        }
+      }
+    } catch (err) {
+      logger.warn({ err, adminTg, paymentId: input.paymentId }, "Failed to notify admin tariff");
+    }
+  }
 }
 
 // ---------- Lifecycle ----------
