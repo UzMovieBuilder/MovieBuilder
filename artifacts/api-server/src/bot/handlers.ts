@@ -104,12 +104,24 @@ function subscribeKeyboard(missing: BotChannel[]) {
   return Markup.inlineKeyboard(rows);
 }
 
-function welcomeKeyboard() {
-  // TODO (KUN 11-13): per-bot Mini App URL
-  const miniAppUrl =
-    process.env.MINI_APP_URL ?? "https://moviebuilder.example/mini";
+function miniAppBaseUrl(): string {
+  const explicit = process.env.MINI_APP_BASE_URL?.replace(/\/$/, "");
+  if (explicit) return explicit;
+  const domains = (process.env.REPLIT_DOMAINS ?? "")
+    .split(",")
+    .map((d) => d.trim())
+    .filter(Boolean);
+  if (domains.length > 0) return `https://${domains[0]}`;
+  return "https://moviebuilder.example";
+}
+
+function viewerUrlForBot(botRowId: number): string {
+  return `${miniAppBaseUrl()}/viewer/${botRowId}`;
+}
+
+function welcomeKeyboard(runtime: BotRuntime) {
   return Markup.inlineKeyboard([
-    [Markup.button.webApp("🎬 Kinolarni ko'rish", miniAppUrl)],
+    [Markup.button.webApp("🎬 Kinolarni ko'rish", viewerUrlForBot(runtime.row.id))],
   ]);
 }
 
@@ -210,7 +222,7 @@ async function handleStart(ctx: Context, runtime: BotRuntime) {
 
   const mode = runtime.row.defaultStartMode;
   if (mode === "greeting" && runtime.row.greetingText) {
-    await ctx.reply(runtime.row.greetingText, welcomeKeyboard());
+    await ctx.reply(runtime.row.greetingText, welcomeKeyboard(runtime));
     return;
   }
   if (mode === "content_list") {
@@ -218,7 +230,7 @@ async function handleStart(ctx: Context, runtime: BotRuntime) {
     return;
   }
   const greeting = runtime.row.slogan ?? `${runtime.row.botName}'ga xush kelibsiz!`;
-  await ctx.reply(`🎬 ${greeting}`, welcomeKeyboard());
+  await ctx.reply(`🎬 ${greeting}`, welcomeKeyboard(runtime));
 }
 
 async function handleCheckSubscription(ctx: Context, runtime: BotRuntime) {
