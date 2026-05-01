@@ -198,7 +198,6 @@
     overscroll-behavior-y: none;
   }
   html {
-    @apply dark;
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
   }
