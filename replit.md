@@ -71,6 +71,28 @@ The design philosophy, named "PEAK CREATIVE," aims to deliver a "Premium cinema 
     - **Series Management:** Smart auto-upload for episodes, consistent rules for Premium/Free status, language, quality across a series.
     - **Trailer:** Available only on the movie page.
 
+### Business Rules (qo'shimcha qoidalar)
+
+- **Premium yoqish sharti (Section 2.1B):**
+    - Owner premium tarifni yoqishi uchun bot ichida kamida **30 ta premium kontent** yuklagan bo'lishi shart (kino + serial qism aralash hisoblanadi).
+    - Shart bajarilmaguncha sayt va botda Premium sotuv tugmasi **yopiq** turadi.
+    - Sabab: viewer'lar bo'sh botga pul to'lab aldanmasligi uchun.
+    - Premium narx chegarasi: **min 5,000 UZS, max 25,000 UZS**. Owner shu oraliqdan xohlagan summani tanlaydi.
+- **Sayt footer — Telegram chat tugmasi (Section 2.7):**
+    - Saytning har sahifasi pastida (footer) Telegram ikonkasi va "chat" yozuvi bo'ladi.
+    - Bosilganda foydalanuvchi **MovieBuilder Hamjamiyat** supergroup'iga avto-qo'shiladi.
+- **MovieBuilder Hamjamiyat supergroup (Section 2.8):**
+    - Telegram supergroup — barcha owner'lar va asoschisi bir joyda. Maqsadi: o'zaro maslahat, asoschining owner'lar bilan aloqasi, yangiliklar e'lon qilish, har 1 va 15-sanada o'tkazilgan to'lovlar haqida xabar.
+    - Pul jo'natilganligi haqidagi xabarda **owner ismi ko'rinishi sozlamasi** bor:
+        - Default (KO'RSATISH): `@owner — 87,500 so'm jo'natildi ✅`
+        - YASHIRISH: `Bir owner'ga 87,500 so'm jo'natildi ✅`
+    - Qoidalar: faqat O'zbek tili, reklama yo'q, soxta xabar yuborgan a'zo guruhdan chiqariladi, karta raqami yozilmaydi. Asoschi (founder) — admin.
+    - Kirish: sayt footer'idagi "chat" tugmasi yoki bot ichida `/jamoa` buyrug'i.
+- **Owner ulushi to'lov xabari (Section 2.3 qo'shimcha):**
+    - Pul jo'natilganligi haqidagi xabar **MovieBuilder Hamjamiyat supergroup orqali** e'lon qilinadi (yuqoridagi sozlamaga binoan).
+    - Owner kartasini (HUMO yoki UzCard, **faqat o'z nomida**) sayt sozlamasidan **oldindan kiritadi**; karta yo'q bo'lsa to'lov amalga oshmaydi.
+    - Mavjud qoidalar saqlanadi: minimum **50,000 so'm**, to'lov sanalari — har oyning **1 va 15-sanasi**.
+
 ### System Design Choices
 
 - **Runtime & Language:** Node.js 24 and TypeScript 5.9 for backend.
