@@ -57,6 +57,8 @@ import type {
   ViewerFavoritesBundle,
   ViewerHome,
   ViewerMovieDetail,
+  ViewerPlayRequest,
+  ViewerPlayResult,
   ViewerProfile,
   ViewerSearchParams,
   ViewerSearchResults,
@@ -3964,6 +3966,93 @@ export const useViewerUpdateWatchHistory = <
   TContext
 > => {
   return useMutation(getViewerUpdateWatchHistoryMutationOptions(options));
+};
+
+/**
+ * @summary Send the requested video into the viewer's Telegram chat via the bot
+ */
+export const getViewerPlayUrl = (botId: number) => {
+  return `/api/viewer/bots/${botId}/play`;
+};
+
+export const viewerPlay = async (
+  botId: number,
+  viewerPlayRequest: ViewerPlayRequest,
+  options?: RequestInit,
+): Promise<ViewerPlayResult> => {
+  return customFetch<ViewerPlayResult>(getViewerPlayUrl(botId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(viewerPlayRequest),
+  });
+};
+
+export const getViewerPlayMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof viewerPlay>>,
+    TError,
+    { botId: number; data: BodyType<ViewerPlayRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof viewerPlay>>,
+  TError,
+  { botId: number; data: BodyType<ViewerPlayRequest> },
+  TContext
+> => {
+  const mutationKey = ["viewerPlay"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof viewerPlay>>,
+    { botId: number; data: BodyType<ViewerPlayRequest> }
+  > = (props) => {
+    const { botId, data } = props ?? {};
+
+    return viewerPlay(botId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ViewerPlayMutationResult = NonNullable<
+  Awaited<ReturnType<typeof viewerPlay>>
+>;
+export type ViewerPlayMutationBody = BodyType<ViewerPlayRequest>;
+export type ViewerPlayMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Send the requested video into the viewer's Telegram chat via the bot
+ */
+export const useViewerPlay = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof viewerPlay>>,
+    TError,
+    { botId: number; data: BodyType<ViewerPlayRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof viewerPlay>>,
+  TError,
+  { botId: number; data: BodyType<ViewerPlayRequest> },
+  TContext
+> => {
+  return useMutation(getViewerPlayMutationOptions(options));
 };
 
 /**

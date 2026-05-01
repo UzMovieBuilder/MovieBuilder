@@ -193,6 +193,17 @@ export class BotManager {
   getActiveCount(): number {
     return Array.from(this.active.values()).filter((b) => b.state !== "failed").length;
   }
+
+  /**
+   * Returns the live Telegraf instance for a bot if it is currently running.
+   * Used by viewer routes that need to send a video into the viewer's chat.
+   */
+  getBot(botId: number): Telegraf | null {
+    const entry = this.active.get(botId);
+    if (!entry) return null;
+    if (entry.state !== "running" && entry.state !== "starting") return null;
+    return entry.bot;
+  }
 }
 
 export const botManager = new BotManager();

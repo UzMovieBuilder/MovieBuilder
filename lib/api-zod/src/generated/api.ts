@@ -1223,6 +1223,31 @@ export const ViewerUpdateWatchHistoryResponse = zod.object({
 });
 
 /**
+ * @summary Send the requested video into the viewer's Telegram chat via the bot
+ */
+export const ViewerPlayParams = zod.object({
+  botId: zod.coerce.number(),
+});
+
+export const viewerPlayBodyModeDefault = `stream`;
+
+export const ViewerPlayBody = zod.object({
+  itemType: zod.enum(["movie", "episode"]),
+  itemId: zod.number(),
+  mode: zod.enum(["stream", "download"]).default(viewerPlayBodyModeDefault),
+});
+
+export const ViewerPlayResponse = zod.object({
+  status: zod.enum(["sent", "premium_required", "no_video", "error"]),
+  autoDeleteSec: zod
+    .number()
+    .nullish()
+    .describe(
+      "Seconds after which the bot will auto-delete the sent message (download mode only)",
+    ),
+});
+
+/**
  * @summary Viewer profile (premium, level, watch history)
  */
 export const ViewerProfileParams = zod.object({

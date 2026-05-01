@@ -16,8 +16,11 @@ import {
   ViewerToggleFavoriteBody,
   ViewerUpdateWatchHistoryBody,
   ViewerSearchQueryParams,
+  ViewerPlayBody,
 } from "@workspace/api-zod";
 import { requireViewer, viewerCtx } from "../middlewares/viewerAuth";
+import { botManager } from "../bot/manager";
+import { logger } from "../lib/logger";
 
 const router: IRouter = Router();
 
@@ -743,6 +746,177 @@ router.post(
     });
   },
 );
+
+// ---------- Play (send video to viewer chat via bot) ----------
+const DOWNLOAD_AUTO_DELETE_SEC = 120;
+const PLAY_COOLDOWN_MS = 3_000;
+const PLAY_PENDING_TIMER_CAP = 5_000;
+
+const lastPlayAt = new Map<string, number>(); // key: `${botId}:${viewerId}` → ms timestamp
+let pendingDownloadTimers = 0;
+
+// periodic cleanup of stale cooldown entries (keep map bounded)
+setInterval(() => {
+  const cutoff = Date.now() - PLAY_COOLDOWN_MS * 4;
+  for (const [k, v] of lastPlayAt) {
+    if (v < cutoff) lastPlayAt.delete(k);
+  }
+}, 60_000).unref();
+
+router.post("/viewer/bots/:botId/play", requireViewer, async (req, res) => {
+  const ctx = viewerCtx(req);
+  const body = ViewerPlayBody.parse(req.body);
+
+  // Per-viewer rate limit: at most 1 call per PLAY_COOLDOWN_MS for a given (bot, viewer).
+  const cooldownKey = `${ctx.bot.id}:${ctx.viewer.id}`;
+  const now = Date.now();
+  const last = lastPlayAt.get(cooldownKey) ?? 0;
+  if (now - last < PLAY_COOLDOWN_MS) {
+    const retryAfterSec = Math.ceil((PLAY_COOLDOWN_MS - (now - last)) / 1000);
+    res.setHeader("Retry-After", String(retryAfterSec));
+    res
+      .status(429)
+      .json({
+        error: "rate_limited",
+        message: "Juda tez bosildi. Bir ozdan keyin urinib ko'ring.",
+      });
+    return;
+  }
+  lastPlayAt.set(cooldownKey, now);
+
+  // Resolve video file_id + premium flag for the requested item
+  let videoFileId: string | null = null;
+  let isPremium = false;
+  let title = "";
+
+  if (body.itemType === "movie") {
+    const [m] = await db
+      .select({
+        videoFileId: moviesTable.videoFileId,
+        isPremium: moviesTable.isPremium,
+        title: moviesTable.title,
+      })
+      .from(moviesTable)
+      .where(
+        and(eq(moviesTable.id, body.itemId), eq(moviesTable.botId, ctx.bot.id)),
+      )
+      .limit(1);
+    if (!m) {
+      res.status(404).json({ error: "not_found", message: "Kino topilmadi" });
+      return;
+    }
+    videoFileId = m.videoFileId;
+    isPremium = m.isPremium;
+    title = m.title;
+  } else {
+    // episode → join via season → series → bot
+    const [row] = await db
+      .select({
+        videoFileId: seriesEpisodesTable.videoFileId,
+        episodeTitle: seriesEpisodesTable.title,
+        episodeNumber: seriesEpisodesTable.episodeNumber,
+        seasonNumber: seriesSeasonsTable.seasonNumber,
+        seriesTitle: seriesTable.title,
+        isPremium: seriesTable.isPremium,
+        botId: seriesTable.botId,
+      })
+      .from(seriesEpisodesTable)
+      .innerJoin(
+        seriesSeasonsTable,
+        eq(seriesSeasonsTable.id, seriesEpisodesTable.seasonId),
+      )
+      .innerJoin(
+        seriesTable,
+        eq(seriesTable.id, seriesSeasonsTable.seriesId),
+      )
+      .where(eq(seriesEpisodesTable.id, body.itemId))
+      .limit(1);
+    if (!row || row.botId !== ctx.bot.id) {
+      res.status(404).json({ error: "not_found", message: "Qism topilmadi" });
+      return;
+    }
+    videoFileId = row.videoFileId;
+    isPremium = row.isPremium;
+    title = `${row.seriesTitle} · ${row.seasonNumber}-fasl · ${row.episodeNumber}-qism${row.episodeTitle ? ` — ${row.episodeTitle}` : ""}`;
+  }
+
+  if (isPremium && !ctx.isPremiumActive) {
+    res.json({ status: "premium_required" });
+    return;
+  }
+  if (!videoFileId) {
+    res.json({ status: "no_video" });
+    return;
+  }
+
+  const tg = botManager.getBot(ctx.bot.id);
+  if (!tg) {
+    req.log?.warn(
+      { botId: ctx.bot.id },
+      "play: bot is not running; cannot send video",
+    );
+    res.json({ status: "error" });
+    return;
+  }
+
+  // Bound the number of pending auto-delete timers in process. If saturated,
+  // silently downgrade download mode to stream (still protected, no auto-delete).
+  let effectiveMode: "stream" | "download" = body.mode;
+  if (
+    effectiveMode === "download" &&
+    pendingDownloadTimers >= PLAY_PENDING_TIMER_CAP
+  ) {
+    req.log?.warn(
+      { pendingDownloadTimers, botId: ctx.bot.id },
+      "play: download timer cap reached, downgrading to stream mode",
+    );
+    effectiveMode = "stream";
+  }
+
+  const chatId = ctx.viewer.telegramId.toString();
+  const captionLines: string[] = [title];
+  if (effectiveMode === "download") {
+    captionLines.push(
+      `\nBu video ${Math.round(DOWNLOAD_AUTO_DELETE_SEC / 60)} daqiqadan keyin avtomatik o'chiriladi.`,
+    );
+  }
+  const caption = captionLines.join("\n");
+
+  try {
+    const sent = await tg.telegram.sendVideo(chatId, videoFileId, {
+      caption,
+      protect_content: effectiveMode === "stream",
+    });
+
+    if (effectiveMode === "download") {
+      const messageId = sent.message_id;
+      pendingDownloadTimers += 1;
+      setTimeout(() => {
+        pendingDownloadTimers = Math.max(0, pendingDownloadTimers - 1);
+        tg.telegram
+          .deleteMessage(chatId, messageId)
+          .catch((err) =>
+            logger.warn(
+              { err, chatId, messageId, botId: ctx.bot.id },
+              "auto-delete of downloaded video failed",
+            ),
+          );
+      }, DOWNLOAD_AUTO_DELETE_SEC * 1000).unref();
+    }
+
+    res.json({
+      status: "sent",
+      autoDeleteSec:
+        effectiveMode === "download" ? DOWNLOAD_AUTO_DELETE_SEC : null,
+    });
+  } catch (err) {
+    req.log?.error(
+      { err, botId: ctx.bot.id, itemType: body.itemType, itemId: body.itemId },
+      "play: sendVideo failed",
+    );
+    res.json({ status: "error" });
+  }
+});
 
 // ---------- Profile ----------
 router.get("/viewer/bots/:botId/profile", requireViewer, async (req, res) => {

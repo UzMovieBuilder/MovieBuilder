@@ -546,6 +546,44 @@ export interface ToggleFavoriteResult {
   dailyLimit?: number | null;
 }
 
+export type ViewerPlayRequestItemType =
+  (typeof ViewerPlayRequestItemType)[keyof typeof ViewerPlayRequestItemType];
+
+export const ViewerPlayRequestItemType = {
+  movie: "movie",
+  episode: "episode",
+} as const;
+
+export type ViewerPlayRequestMode =
+  (typeof ViewerPlayRequestMode)[keyof typeof ViewerPlayRequestMode];
+
+export const ViewerPlayRequestMode = {
+  stream: "stream",
+  download: "download",
+} as const;
+
+export interface ViewerPlayRequest {
+  itemType: ViewerPlayRequestItemType;
+  itemId: number;
+  mode?: ViewerPlayRequestMode;
+}
+
+export type ViewerPlayResultStatus =
+  (typeof ViewerPlayResultStatus)[keyof typeof ViewerPlayResultStatus];
+
+export const ViewerPlayResultStatus = {
+  sent: "sent",
+  premium_required: "premium_required",
+  no_video: "no_video",
+  error: "error",
+} as const;
+
+export interface ViewerPlayResult {
+  status: ViewerPlayResultStatus;
+  /** Seconds after which the bot will auto-delete the sent message (download mode only) */
+  autoDeleteSec?: number | null;
+}
+
 export type UpdateWatchHistoryRequestItemType =
   (typeof UpdateWatchHistoryRequestItemType)[keyof typeof UpdateWatchHistoryRequestItemType];
 

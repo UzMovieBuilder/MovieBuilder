@@ -887,6 +887,30 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ViewerWatchHistoryEntry" }
 
+  /viewer/bots/{botId}/play:
+    post:
+      operationId: viewerPlay
+      tags: [viewer]
+      summary: Send the requested video into the viewer's Telegram chat via the bot
+      security:
+        - TelegramInitData: []
+      parameters:
+        - name: botId
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ViewerPlayRequest" }
+      responses:
+        "200":
+          description: Play result
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ViewerPlayResult" }
+
   /viewer/bots/{botId}/profile:
     get:
       operationId: viewerProfile
@@ -1543,6 +1567,31 @@ components:
         usedToday: { type: integer }
         dailyLimit: { type: integer, nullable: true }
       required: [state, usedToday]
+
+    ViewerPlayRequest:
+      type: object
+      properties:
+        itemType:
+          type: string
+          enum: [movie, episode]
+        itemId: { type: integer }
+        mode:
+          type: string
+          enum: [stream, download]
+          default: stream
+      required: [itemType, itemId]
+
+    ViewerPlayResult:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [sent, premium_required, no_video, error]
+        autoDeleteSec:
+          type: integer
+          nullable: true
+          description: Seconds after which the bot will auto-delete the sent message (download mode only)
+      required: [status]
 
     UpdateWatchHistoryRequest:
       type: object

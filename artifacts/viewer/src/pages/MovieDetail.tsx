@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useParams } from "wouter";
 import { motion } from "framer-motion";
 import {
@@ -9,9 +9,12 @@ import {
   Clapperboard,
   Share2,
   Lock,
+  Download,
+  Loader2,
 } from "lucide-react";
 import {
   useViewerMovieDetail,
+  useViewerPlay,
   getViewerMovieDetailQueryKey,
 } from "@workspace/api-client-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -27,9 +30,11 @@ import { Button } from "@/components/ui/button";
 import { useBotId } from "@/lib/use-bot-id";
 import {
   hapticImpact,
+  hapticNotify,
   openLink,
   switchInlineQuery,
   useBackButton,
+  closeWebApp,
 } from "@/lib/telegram";
 import { useToast } from "@/hooks/use-toast";
 import { HeartButton } from "@/components/HeartButton";
@@ -58,6 +63,17 @@ export default function MovieDetailPage() {
     },
   });
 
+  const playMutation = useViewerPlay();
+  const isSending = playMutation.isPending;
+
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    },
+    [],
+  );
+
   if (q.isLoading) {
     return (
       <div className="space-y-4 px-4 pt-4">
@@ -77,14 +93,68 @@ export default function MovieDetailPage() {
     ? "Davom etish"
     : "Tomosha";
 
-  const onWatch = () => {
+  const sendPlay = (mode: "stream" | "download") => {
+    if (isSending) return;
     hapticImpact("medium");
     if (isLocked) {
       setPremiumOpen(true);
       return;
     }
-    toast({ title: "Yaqinda qo'shiladi", description: "Video chiqishi tayyorlanmoqda." });
+    playMutation.mutate(
+      { botId, data: { itemType: "movie", itemId: movie.id, mode } },
+      {
+        onSuccess: (resp) => {
+          if (resp.status === "sent") {
+            hapticNotify("success");
+            toast({
+              title: "Botga yuborildi",
+              description:
+                mode === "download"
+                  ? `Video botda. ${Math.round((resp.autoDeleteSec ?? 120) / 60)} daqiqada o'chiriladi.`
+                  : "Video botda ochildi.",
+            });
+            if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+            closeTimerRef.current = setTimeout(() => closeWebApp(), 600);
+          } else if (resp.status === "premium_required") {
+            setPremiumOpen(true);
+          } else if (resp.status === "no_video") {
+            hapticNotify("warning");
+            toast({
+              title: "Video tayyor emas",
+              description: "Egasi hali video yuklamagan.",
+              variant: "destructive",
+            });
+          } else {
+            hapticNotify("error");
+            toast({
+              title: "Xatolik",
+              description: "Yuborib bo'lmadi. Qayta urinib ko'ring.",
+              variant: "destructive",
+            });
+          }
+        },
+        onError: (err) => {
+          hapticNotify("error");
+          const status = (err as { status?: number })?.status;
+          if (status === 429) {
+            toast({
+              title: "Juda tez bosildi",
+              description: "Bir ozdan keyin urinib ko'ring.",
+            });
+          } else {
+            toast({
+              title: "Xatolik",
+              description: "Yuborib bo'lmadi. Qayta urinib ko'ring.",
+              variant: "destructive",
+            });
+          }
+        },
+      },
+    );
   };
+
+  const onWatch = () => sendPlay("stream");
+  const onDownload = () => sendPlay("download");
 
   const onShare = () => {
     hapticImpact("light");
@@ -176,7 +246,8 @@ export default function MovieDetailPage() {
         <button
           type="button"
           onClick={onWatch}
-          className="col-span-2 inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3.5 text-sm font-semibold text-white"
+          disabled={isSending}
+          className="col-span-2 inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3.5 text-sm font-semibold text-white disabled:opacity-70"
           style={{
             background: isLocked
               ? "linear-gradient(135deg, #FFD15C 0%, #FFA947 100%)"
@@ -188,9 +259,28 @@ export default function MovieDetailPage() {
           }}
           data-testid="button-watch"
         >
-          {isLocked ? <Lock className="h-4 w-4" /> : <Play className="h-4 w-4 fill-current" />}
-          {watchLabel}
+          {isSending ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : isLocked ? (
+            <Lock className="h-4 w-4" />
+          ) : (
+            <Play className="h-4 w-4 fill-current" />
+          )}
+          {isSending ? "Yuborilmoqda..." : watchLabel}
         </button>
+
+        {!isLocked && (
+          <button
+            type="button"
+            onClick={onDownload}
+            disabled={isSending}
+            className="col-span-2 inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm font-medium hover:bg-secondary disabled:opacity-70"
+            data-testid="button-download"
+          >
+            <Download className="h-4 w-4" />
+            Yuklab olish
+          </button>
+        )}
 
         <HeartButton
           botId={botId}

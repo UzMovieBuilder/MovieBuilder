@@ -500,6 +500,62 @@ async function handleWatchEpisode(ctx: Context, runtime: BotRuntime, episodeId: 
   }
 }
 
+// ---------------- Owner: admin panel ----------------
+
+async function handleAdminPanel(ctx: Context, runtime: BotRuntime) {
+  if (ctx.chat?.type !== "private") {
+    await ctx.reply("Admin panel faqat shaxsiy chatda ochiladi.");
+    return;
+  }
+  if (!(await isOwner(ctx, runtime))) {
+    await ctx.reply("Bu komanda faqat bot egasi uchun.");
+    return;
+  }
+
+  const url = viewerUrlForBot(runtime.row.id);
+  const escapeHtml = (s: string) =>
+    s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+  const [movieStats] = await db
+    .select({
+      total: sql<number>`count(*)::int`,
+      withVideo: sql<number>`count(*) filter (where ${moviesTable.videoFileId} is not null)::int`,
+      premium: sql<number>`count(*) filter (where ${moviesTable.isPremium} = true)::int`,
+    })
+    .from(moviesTable)
+    .where(eq(moviesTable.botId, runtime.row.id));
+
+  const [seriesStats] = await db
+    .select({
+      total: sql<number>`count(*)::int`,
+      premium: sql<number>`count(*) filter (where ${seriesTable.isPremium} = true)::int`,
+    })
+    .from(seriesTable)
+    .where(eq(seriesTable.botId, runtime.row.id));
+
+  const lines = [
+    `🎛 <b>Admin panel</b> — ${escapeHtml(runtime.row.botName)}`,
+    "",
+    `🎬 Kinolar: <b>${movieStats?.total ?? 0}</b> (videoli: ${movieStats?.withVideo ?? 0}, premium: ${movieStats?.premium ?? 0})`,
+    `📺 Seriallar: <b>${seriesStats?.total ?? 0}</b> (premium: ${seriesStats?.premium ?? 0})`,
+    "",
+    `🌐 <b>Mini App havola:</b>`,
+    `<code>${url}</code>`,
+    "",
+    `Bu havolani kanalingizda yoki "Saytlar" ro'yxatingizda ulashishingiz mumkin.`,
+    "",
+    `📥 Video qo'shish: videoni botga yuboring va caption sifatida <code>/movie ID</code> yozing.`,
+  ];
+
+  await ctx.reply(lines.join("\n"), {
+    parse_mode: "HTML",
+    ...Markup.inlineKeyboard([
+      [Markup.button.webApp("🎬 Mini App'ni ochish", url)],
+      [Markup.button.url("❓ Yordam", `https://t.me/${supportBotUsername()}`)],
+    ]),
+  });
+}
+
 // ---------------- Owner: video upload ----------------
 
 const MOVIE_CMD = /^\/movie\s+(\d+)\b/i;
@@ -633,7 +689,8 @@ export function attachHandlers(bot: Telegraf, runtimeRef: { current: BotRuntime 
   bot.action("check_subscription", safe(handleCheckSubscription, "check_subscription", runtimeRef));
 
   // Owner commands (real implementations come in KUN 6-7)
-  bot.command("admin", (ctx) => ctx.reply("🎛 Admin panel — tez orada"));
+  bot.command("admin", safe(handleAdminPanel, "/admin", runtimeRef));
+  bot.command("panel", safe(handleAdminPanel, "/panel", runtimeRef));
   bot.command("broadcast", (ctx) => ctx.reply("📢 Broadcast — tez orada"));
   bot.command("stats", (ctx) => ctx.reply("📊 Statistika — tez orada"));
   bot.command("admins", (ctx) => ctx.reply("👥 Adminlar — tez orada"));

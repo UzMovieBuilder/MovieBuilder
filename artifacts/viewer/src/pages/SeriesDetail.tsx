@@ -1,9 +1,10 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useParams } from "wouter";
 import { motion } from "framer-motion";
-import { ChevronLeft, Lock, Tv, Star, Play } from "lucide-react";
+import { ChevronLeft, Lock, Tv, Star, Play, Loader2 } from "lucide-react";
 import {
   useViewerSeriesDetail,
+  useViewerPlay,
   getViewerSeriesDetailQueryKey,
 } from "@workspace/api-client-react";
 import {
@@ -22,7 +23,13 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useBotId } from "@/lib/use-bot-id";
-import { hapticImpact, useBackButton } from "@/lib/telegram";
+import {
+  hapticImpact,
+  hapticNotify,
+  useBackButton,
+  closeWebApp,
+} from "@/lib/telegram";
+import { useToast } from "@/hooks/use-toast";
 import { HeartButton } from "@/components/HeartButton";
 import { ShimmerBox } from "@/components/Skeletons";
 import { ErrorState, EmptyState } from "@/components/ErrorState";
@@ -32,7 +39,9 @@ export default function SeriesDetailPage() {
   const params = useParams<{ seriesId?: string }>();
   const seriesId = Number(params.seriesId);
   const [, navigate] = useLocation();
-  const [comingSoonOpen, setComingSoonOpen] = useState(false);
+  const [premiumOpen, setPremiumOpen] = useState(false);
+  const [sendingEpisodeId, setSendingEpisodeId] = useState<number | null>(null);
+  const { toast } = useToast();
 
   const goBack = useCallback(() => {
     if (window.history.length > 1) window.history.back();
@@ -47,6 +56,16 @@ export default function SeriesDetailPage() {
     },
   });
 
+  const playMutation = useViewerPlay();
+
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    },
+    [],
+  );
+
   if (q.isLoading) {
     return (
       <div className="space-y-4 px-4 pt-4">
@@ -59,6 +78,69 @@ export default function SeriesDetailPage() {
   if (q.error || !q.data) return <ErrorState onRetry={() => q.refetch()} />;
 
   const { series, isFavorite, isLocked, seasons } = q.data;
+
+  const onEpisodeTap = (episodeId: number) => {
+    if (sendingEpisodeId !== null) return;
+    hapticImpact("medium");
+    if (isLocked) {
+      setPremiumOpen(true);
+      return;
+    }
+    setSendingEpisodeId(episodeId);
+    playMutation.mutate(
+      {
+        botId,
+        data: { itemType: "episode", itemId: episodeId, mode: "stream" },
+      },
+      {
+        onSuccess: (resp) => {
+          setSendingEpisodeId(null);
+          if (resp.status === "sent") {
+            hapticNotify("success");
+            toast({
+              title: "Botga yuborildi",
+              description: "Qism botda ochildi.",
+            });
+            if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+            closeTimerRef.current = setTimeout(() => closeWebApp(), 600);
+          } else if (resp.status === "premium_required") {
+            setPremiumOpen(true);
+          } else if (resp.status === "no_video") {
+            hapticNotify("warning");
+            toast({
+              title: "Video tayyor emas",
+              description: "Egasi hali bu qismni yuklamagan.",
+              variant: "destructive",
+            });
+          } else {
+            hapticNotify("error");
+            toast({
+              title: "Xatolik",
+              description: "Yuborib bo'lmadi.",
+              variant: "destructive",
+            });
+          }
+        },
+        onError: (err) => {
+          setSendingEpisodeId(null);
+          hapticNotify("error");
+          const status = (err as { status?: number })?.status;
+          if (status === 429) {
+            toast({
+              title: "Juda tez bosildi",
+              description: "Bir ozdan keyin urinib ko'ring.",
+            });
+          } else {
+            toast({
+              title: "Xatolik",
+              description: "Yuborib bo'lmadi.",
+              variant: "destructive",
+            });
+          }
+        },
+      },
+    );
+  };
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}>
@@ -174,36 +256,40 @@ export default function SeriesDetailPage() {
                 </AccordionTrigger>
                 <AccordionContent>
                   <ul className="space-y-1.5">
-                    {episodes.map((ep) => (
-                      <li key={ep.id}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            hapticImpact("light");
-                            setComingSoonOpen(true);
-                          }}
-                          className="flex w-full items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5 text-left active:scale-[0.99]"
-                          data-testid={`row-episode-${ep.id}`}
-                        >
-                          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-secondary text-[11px] font-bold text-muted-foreground">
-                            {ep.episodeNumber}
-                          </span>
-                          <span className="min-w-0 flex-1 truncate text-sm">
-                            {ep.title || `Qism ${ep.episodeNumber}`}
-                          </span>
-                          {ep.durationMin ? (
-                            <span className="text-[11px] text-muted-foreground">
-                              {ep.durationMin} min
+                    {episodes.map((ep) => {
+                      const isThisSending = sendingEpisodeId === ep.id;
+                      const anySending = sendingEpisodeId !== null;
+                      return (
+                        <li key={ep.id}>
+                          <button
+                            type="button"
+                            onClick={() => onEpisodeTap(ep.id)}
+                            disabled={anySending}
+                            className="flex w-full items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5 text-left active:scale-[0.99] disabled:opacity-70"
+                            data-testid={`row-episode-${ep.id}`}
+                          >
+                            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-secondary text-[11px] font-bold text-muted-foreground">
+                              {ep.episodeNumber}
                             </span>
-                          ) : null}
-                          {isLocked ? (
-                            <Lock className="h-3.5 w-3.5 text-[#FFD15C]" />
-                          ) : (
-                            <Play className="h-3.5 w-3.5 text-primary" />
-                          )}
-                        </button>
-                      </li>
-                    ))}
+                            <span className="min-w-0 flex-1 truncate text-sm">
+                              {ep.title || `Qism ${ep.episodeNumber}`}
+                            </span>
+                            {ep.durationMin ? (
+                              <span className="text-[11px] text-muted-foreground">
+                                {ep.durationMin} min
+                              </span>
+                            ) : null}
+                            {isThisSending ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+                            ) : isLocked ? (
+                              <Lock className="h-3.5 w-3.5 text-[#FFD15C]" />
+                            ) : (
+                              <Play className="h-3.5 w-3.5 text-primary" />
+                            )}
+                          </button>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </AccordionContent>
               </AccordionItem>
@@ -212,16 +298,16 @@ export default function SeriesDetailPage() {
         )}
       </div>
 
-      <Dialog open={comingSoonOpen} onOpenChange={setComingSoonOpen}>
-        <DialogContent className="max-w-sm" data-testid="modal-coming-soon">
+      <Dialog open={premiumOpen} onOpenChange={setPremiumOpen}>
+        <DialogContent className="max-w-sm" data-testid="modal-premium-required">
           <DialogHeader>
-            <DialogTitle>Yaqinda qo'shiladi</DialogTitle>
+            <DialogTitle>Premium kerak</DialogTitle>
             <DialogDescription>
-              Video chiqishi tez orada tayyor bo'ladi.
+              Bu serial premium uchun. Botda /premium buyrug'ini bosing.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button onClick={() => setComingSoonOpen(false)} data-testid="button-modal-close">
+            <Button onClick={() => setPremiumOpen(false)} data-testid="button-modal-close">
               Yopish
             </Button>
           </DialogFooter>
