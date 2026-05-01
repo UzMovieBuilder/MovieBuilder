@@ -12,5 +12,7 @@ export interface ViewerSeriesDetail {
   series: Series;
   isFavorite: boolean;
   isLocked: boolean;
+  /** True only when the bot has enough premium content to legally sell Premium (>= 30 premium items). */
+  premiumStoreEnabled: boolean;
   seasons: ViewerSeriesDetailSeasonsItem[];
 }

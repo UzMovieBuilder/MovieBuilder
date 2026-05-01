@@ -436,6 +436,7 @@ export interface ViewerBrand {
   accentColor?: string | null;
   premiumPriceUzs: number;
   hasSeries: boolean;
+  communityGroupUrl?: string | null;
 }
 
 export interface ViewerMovieCard {
@@ -474,6 +475,8 @@ export interface ViewerPremiumStatus {
 export interface ViewerHome {
   premium: ViewerPremiumStatus;
   bannerEnabled: boolean;
+  /** True only when the bot has uploaded enough premium content (>= 30 premium movies + premium episodes combined). When false, the viewer must not see Premium purchase CTAs. */
+  premiumStoreEnabled: boolean;
   recommended: ViewerMovieCard[];
   top: ViewerMovieCard[];
   new: ViewerMovieCard[];
@@ -493,6 +496,8 @@ export interface ViewerMovieDetail {
   isFavorite: boolean;
   /** True if movie is premium and viewer is not premium */
   isLocked: boolean;
+  /** True only when the bot has enough premium content to legally sell Premium (>= 30 premium items). When false, the viewer must see "Premium hozircha sotilmaydi" instead of a purchase CTA. */
+  premiumStoreEnabled: boolean;
   watchPositionSec?: number | null;
   watchDurationSec?: number | null;
   recommended: ViewerMovieCard[];
@@ -510,6 +515,8 @@ export interface ViewerSeriesDetail {
   series: Series;
   isFavorite: boolean;
   isLocked: boolean;
+  /** True only when the bot has enough premium content to legally sell Premium (>= 30 premium items). */
+  premiumStoreEnabled: boolean;
   seasons: ViewerSeriesDetailSeasonsItem[];
 }
 
@@ -523,6 +530,7 @@ export interface ViewerFavoritesBundle {
   /** null = unlimited (premium) */
   dailyLimit?: number | null;
   usedToday: number;
+  premiumStoreEnabled: boolean;
   movies: ViewerMovieCard[];
   series: ViewerSeriesCard[];
 }
@@ -629,6 +637,8 @@ export interface ViewerProfile {
   username?: string | null;
   avatarUrl?: string | null;
   premium: ViewerPremiumStatus;
+  /** True only when the bot is allowed to sell Premium (>= 30 premium items uploaded). */
+  premiumStoreEnabled: boolean;
   /** 1-99 derived from totalWatched */
   level: number;
   xp: number;

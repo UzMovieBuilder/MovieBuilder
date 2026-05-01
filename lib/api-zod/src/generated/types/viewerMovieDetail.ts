@@ -14,6 +14,8 @@ export interface ViewerMovieDetail {
   isFavorite: boolean;
   /** True if movie is premium and viewer is not premium */
   isLocked: boolean;
+  /** True only when the bot has enough premium content to legally sell Premium (>= 30 premium items). When false, the viewer must see "Premium hozircha sotilmaydi" instead of a purchase CTA. */
+  premiumStoreEnabled: boolean;
   watchPositionSec?: number | null;
   watchDurationSec?: number | null;
   recommended: ViewerMovieCard[];

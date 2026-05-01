@@ -12,6 +12,8 @@ import type { ViewerSeriesCard } from "./viewerSeriesCard";
 export interface ViewerHome {
   premium: ViewerPremiumStatus;
   bannerEnabled: boolean;
+  /** True only when the bot has uploaded enough premium content (>= 30 premium movies + premium episodes combined). When false, the viewer must not see Premium purchase CTAs. */
+  premiumStoreEnabled: boolean;
   recommended: ViewerMovieCard[];
   top: ViewerMovieCard[];
   new: ViewerMovieCard[];

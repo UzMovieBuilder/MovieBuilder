@@ -93,6 +93,14 @@ The design philosophy, named "PEAK CREATIVE," aims to deliver a "Premium cinema 
     - Owner kartasini (HUMO yoki UzCard, **faqat o'z nomida**) sayt sozlamasidan **oldindan kiritadi**; karta yo'q bo'lsa to'lov amalga oshmaydi.
     - Mavjud qoidalar saqlanadi: minimum **50,000 so'm**, to'lov sanalari — har oyning **1 va 15-sanasi**.
 
+#### Implementation status (KUN 13 oxiri)
+
+- **Premium gating ≥30**: BACKEND `getPremiumStoreEnabled(botId)` lib helper viewer.ts'da; `premiumStoreEnabled` field 5 ta endpoint javobida (`/home`, `/movies/{id}`, `/series/{id}`, `/profile`, `/favorites`). FRONTEND: MovieDetail / SeriesDetail modallarida "Premium hozircha sotilmaydi", Profile.tsx disabled card, Home banner avto-yopiladi (bannerEnabled), Favorites at-limit copy gated.
+- **Premium narx 5K-25K UZS**: OpenAPI `UpdateBotRequest.premiumPriceUzs` `minimum: 5000, maximum: 25000` → generated zod `UpdateBotBody` PATCH `/api/bots/{botId}` da avtomatik tekshiradi (out-of-range → 400).
+- **`/jamoa` buyrug'i (per-bot)**: `handlers.ts` ichida owner-only + private-chat-only. `COMMUNITY_GROUP_URL` env'ni o'qiydi, inline-keyboard "Hamjamiyatga qo'shilish" tugmasini yuboradi. Env yo'q bo'lsa "tez orada e'lon qilamiz".
+- **Viewer footer "Guruh" tugmasi**: `ViewerBrand.communityGroupUrl` field; `Watermark.tsx` Send icon + "Guruh" pill `openTelegramLink` orqali ochadi. Env yo'q bo'lsa tugma yashirin. AppShell wrapper'ga soft fade backdrop berilgan.
+- **DEPLOY oldidan ENV o'rnatish kerak**: `COMMUNITY_GROUP_URL` (masalan: `https://t.me/+xxxxx` — supergroup invite URL). Hozircha unset.
+
 ### System Design Choices
 
 - **Runtime & Language:** Node.js 24 and TypeScript 5.9 for backend.

@@ -77,7 +77,7 @@ export default function SeriesDetailPage() {
   }
   if (q.error || !q.data) return <ErrorState onRetry={() => q.refetch()} />;
 
-  const { series, isFavorite, isLocked, seasons } = q.data;
+  const { series, isFavorite, isLocked, premiumStoreEnabled, seasons } = q.data;
 
   const onEpisodeTap = (episodeId: number) => {
     if (sendingEpisodeId !== null) return;
@@ -301,9 +301,13 @@ export default function SeriesDetailPage() {
       <Dialog open={premiumOpen} onOpenChange={setPremiumOpen}>
         <DialogContent className="max-w-sm" data-testid="modal-premium-required">
           <DialogHeader>
-            <DialogTitle>Premium kerak</DialogTitle>
+            <DialogTitle>
+              {premiumStoreEnabled ? "Premium kerak" : "Premium hozircha sotilmaydi"}
+            </DialogTitle>
             <DialogDescription>
-              Bu serial premium uchun. Botda /premium buyrug'ini bosing.
+              {premiumStoreEnabled
+                ? "Bu serial premium uchun. Botda /premium buyrug'ini bosing."
+                : "Bot egasi yetarlicha kontent yuklamagan. Keyinroq qaytib keling."}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

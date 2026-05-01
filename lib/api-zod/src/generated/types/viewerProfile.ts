@@ -15,6 +15,8 @@ export interface ViewerProfile {
   username?: string | null;
   avatarUrl?: string | null;
   premium: ViewerPremiumStatus;
+  /** True only when the bot is allowed to sell Premium (>= 30 premium items uploaded). */
+  premiumStoreEnabled: boolean;
   /** 1-99 derived from totalWatched */
   level: number;
   xp: number;

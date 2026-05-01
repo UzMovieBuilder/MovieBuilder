@@ -26,6 +26,37 @@ const router: IRouter = Router();
 
 const FREE_DAILY_LIMIT = 10;
 
+// Premium store gating: a bot may only sell Premium once it has uploaded
+// at least this many premium items (premium movies + premium episodes).
+// Until then, viewer-side Premium CTAs must be hidden so users are not
+// charged for an empty library. Source: replit.md "Business Rules" §2.1B.
+const PREMIUM_STORE_MIN_CONTENT = 30;
+
+async function getPremiumStoreEnabled(botId: number): Promise<boolean> {
+  const [movieRow] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(moviesTable)
+    .where(and(eq(moviesTable.botId, botId), eq(moviesTable.isPremium, true)));
+  const movieCount = movieRow?.n ?? 0;
+
+  if (movieCount >= PREMIUM_STORE_MIN_CONTENT) return true;
+
+  // Premium episodes count toward the threshold. An episode is premium when
+  // its parent series is marked premium (episodes inherit series flags).
+  const [epRow] = await db
+    .select({ n: sql<number>`count(${seriesEpisodesTable.id})::int` })
+    .from(seriesEpisodesTable)
+    .innerJoin(
+      seriesSeasonsTable,
+      eq(seriesSeasonsTable.id, seriesEpisodesTable.seasonId),
+    )
+    .innerJoin(seriesTable, eq(seriesTable.id, seriesSeasonsTable.seriesId))
+    .where(and(eq(seriesTable.botId, botId), eq(seriesTable.isPremium, true)));
+  const epCount = epRow?.n ?? 0;
+
+  return movieCount + epCount >= PREMIUM_STORE_MIN_CONTENT;
+}
+
 interface MovieRow {
   id: number;
   botId: number;
@@ -213,6 +244,7 @@ router.get("/viewer/bots/:botId/brand", requireViewer, async (req, res) => {
     accentColor: null,
     premiumPriceUzs: ctx.bot.premiumPriceUzs,
     hasSeries: await hasAnySeries(ctx.bot.id),
+    communityGroupUrl: process.env.COMMUNITY_GROUP_URL?.trim() || null,
   });
 });
 
@@ -249,10 +281,13 @@ router.get("/viewer/bots/:botId/home", requireViewer, async (req, res) => {
   ]);
 
   const seriesCards = await Promise.all(latestSeries.map(seriesCard));
+  const premiumStoreEnabled = await getPremiumStoreEnabled(botId);
 
   res.json({
     premium: premiumStatus(ctx.botViewer.premiumUntil),
-    bannerEnabled: !ctx.isPremiumActive,
+    // Banner only when viewer is not premium AND the bot is allowed to sell.
+    bannerEnabled: !ctx.isPremiumActive && premiumStoreEnabled,
+    premiumStoreEnabled,
     recommended: recommended.map(movieCard),
     top: top.map(movieCard),
     new: neu.map(movieCard),
@@ -352,10 +387,13 @@ router.get(
       .orderBy(desc(reviewsTable.createdAt))
       .limit(20);
 
+    const premiumStoreEnabled = await getPremiumStoreEnabled(ctx.bot.id);
+
     res.json({
       movie: fullMovie(movie),
       isFavorite: !!fav,
       isLocked: movie.isPremium && !ctx.isPremiumActive,
+      premiumStoreEnabled,
       watchPositionSec: history?.positionSeconds ?? null,
       watchDurationSec: history?.durationSeconds ?? null,
       recommended: recRows.map(movieCard),
@@ -441,10 +479,13 @@ router.get(
       )
       .limit(1);
 
+    const premiumStoreEnabled = await getPremiumStoreEnabled(ctx.bot.id);
+
     res.json({
       series: fullSeries(series),
       isFavorite: !!fav,
       isLocked: series.isPremium && !ctx.isPremiumActive,
+      premiumStoreEnabled,
       seasons: seasons.map((season) => ({
         season: {
           id: season.id,
@@ -554,11 +595,13 @@ router.get("/viewer/bots/:botId/favorites", requireViewer, async (req, res) => {
   ]);
 
   const usedToday = await favoritesUsedToday(ctx.viewer.id, ctx.bot.id);
+  const premiumStoreEnabled = await getPremiumStoreEnabled(ctx.bot.id);
 
   res.json({
     isPremium: ctx.isPremiumActive,
     dailyLimit: ctx.isPremiumActive ? null : FREE_DAILY_LIMIT,
     usedToday,
+    premiumStoreEnabled,
     movies: favMovies.map(movieCard),
     series: await Promise.all(favSeries.map(seriesCard)),
   });
@@ -995,6 +1038,8 @@ router.get("/viewer/bots/:botId/profile", requireViewer, async (req, res) => {
   const xp = totalWatched;
   const xpToNext = (level + 1) ** 2 - totalWatched;
 
+  const premiumStoreEnabled = await getPremiumStoreEnabled(ctx.bot.id);
+
   res.json({
     telegramId: v.telegramId.toString(),
     firstName: v.firstName,
@@ -1002,6 +1047,7 @@ router.get("/viewer/bots/:botId/profile", requireViewer, async (req, res) => {
     username: v.username,
     avatarUrl: v.avatarUrl,
     premium: premiumStatus(ctx.botViewer.premiumUntil),
+    premiumStoreEnabled,
     level,
     xp,
     xpToNext: Math.max(1, xpToNext),

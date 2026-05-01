@@ -63,7 +63,7 @@ export default function FavoritesPage() {
   }
   if (q.error || !q.data) return <ErrorState onRetry={() => q.refetch()} />;
 
-  const { isPremium, dailyLimit, usedToday, movies, series } = q.data;
+  const { isPremium, dailyLimit, usedToday, premiumStoreEnabled, movies, series } = q.data;
   const limit = dailyLimit ?? 10;
   const atLimit = !isPremium && usedToday >= limit;
   const isEmpty = movies.length === 0 && series.length === 0;
@@ -115,7 +115,9 @@ export default function FavoritesPage() {
             </div>
             {atLimit ? (
               <p className="text-[11px] text-[#FFB547]">
-                Cheklov to'lib bo'ldi. Premium bilan cheksiz.
+                {premiumStoreEnabled
+                  ? "Cheklov to'lib bo'ldi. Premium bilan cheksiz."
+                  : "Cheklov to'lib bo'ldi. Ertaga qaytib keling."}
               </p>
             ) : null}
           </div>

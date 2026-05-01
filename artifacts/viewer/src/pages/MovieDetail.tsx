@@ -85,7 +85,7 @@ export default function MovieDetailPage() {
   }
   if (q.error || !q.data) return <ErrorState onRetry={() => q.refetch()} />;
 
-  const { movie, isFavorite, isLocked, watchPositionSec, recommended, reviews, averageRating, reviewsCount } = q.data;
+  const { movie, isFavorite, isLocked, premiumStoreEnabled, watchPositionSec, recommended, reviews, averageRating, reviewsCount } = q.data;
 
   const watchLabel = isLocked
     ? "Premium kerak"
@@ -399,9 +399,15 @@ export default function MovieDetailPage() {
       <Dialog open={premiumOpen} onOpenChange={setPremiumOpen}>
         <DialogContent className="max-w-sm" data-testid="modal-premium">
           <DialogHeader>
-            <DialogTitle>Bu kontent premium uchun</DialogTitle>
+            <DialogTitle>
+              {premiumStoreEnabled
+                ? "Bu kontent premium uchun"
+                : "Premium hozircha sotilmaydi"}
+            </DialogTitle>
             <DialogDescription>
-              Premium olish uchun botda /premium buyrug'ini bosing.
+              {premiumStoreEnabled
+                ? "Premium olish uchun botda /premium buyrug'ini bosing."
+                : "Bot egasi yetarlicha kontent yuklamagan. Keyinroq qaytib keling."}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

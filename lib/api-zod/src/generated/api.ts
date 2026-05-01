@@ -845,6 +845,7 @@ export const ViewerBrandResponse = zod.object({
   accentColor: zod.string().nullish(),
   premiumPriceUzs: zod.number(),
   hasSeries: zod.boolean(),
+  communityGroupUrl: zod.string().nullish(),
 });
 
 /**
@@ -861,6 +862,11 @@ export const ViewerHomeResponse = zod.object({
     daysLeft: zod.number().nullish(),
   }),
   bannerEnabled: zod.boolean(),
+  premiumStoreEnabled: zod
+    .boolean()
+    .describe(
+      "True only when the bot has uploaded enough premium content (>= 30 premium movies + premium episodes combined). When false, the viewer must not see Premium purchase CTAs.",
+    ),
   recommended: zod.array(
     zod.object({
       id: zod.number(),
@@ -959,6 +965,11 @@ export const ViewerMovieDetailResponse = zod.object({
   isLocked: zod
     .boolean()
     .describe("True if movie is premium and viewer is not premium"),
+  premiumStoreEnabled: zod
+    .boolean()
+    .describe(
+      'True only when the bot has enough premium content to legally sell Premium (>= 30 premium items). When false, the viewer must see \"Premium hozircha sotilmaydi\" instead of a purchase CTA.',
+    ),
   watchPositionSec: zod.number().nullish(),
   watchDurationSec: zod.number().nullish(),
   recommended: zod.array(
@@ -1041,6 +1052,11 @@ export const ViewerSeriesDetailResponse = zod.object({
   }),
   isFavorite: zod.boolean(),
   isLocked: zod.boolean(),
+  premiumStoreEnabled: zod
+    .boolean()
+    .describe(
+      "True only when the bot has enough premium content to legally sell Premium (>= 30 premium items).",
+    ),
   seasons: zod.array(
     zod.object({
       season: zod.object({
@@ -1128,6 +1144,7 @@ export const ViewerListFavoritesResponse = zod.object({
   isPremium: zod.boolean(),
   dailyLimit: zod.number().nullish().describe("null = unlimited (premium)"),
   usedToday: zod.number(),
+  premiumStoreEnabled: zod.boolean(),
   movies: zod.array(
     zod.object({
       id: zod.number(),
@@ -1265,6 +1282,11 @@ export const ViewerProfileResponse = zod.object({
     endsAt: zod.coerce.date().nullish(),
     daysLeft: zod.number().nullish(),
   }),
+  premiumStoreEnabled: zod
+    .boolean()
+    .describe(
+      "True only when the bot is allowed to sell Premium (>= 30 premium items uploaded).",
+    ),
   level: zod.number().describe("1-99 derived from totalWatched"),
   xp: zod.number(),
   xpToNext: zod.number(),

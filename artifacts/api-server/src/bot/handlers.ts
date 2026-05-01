@@ -131,6 +131,12 @@ function supportBotUsername(): string {
   );
 }
 
+function communityGroupUrl(): string | null {
+  const url = process.env.COMMUNITY_GROUP_URL?.trim();
+  if (!url) return null;
+  return url;
+}
+
 function premiumKeyboard(runtime: BotRuntime, kind: "movie" | "series", id: number) {
   // Deep-link to support bot with payload identifying bot+content for the
   // payment flow. Support bot will read it via /start <payload>.
@@ -556,6 +562,30 @@ async function handleAdminPanel(ctx: Context, runtime: BotRuntime) {
   });
 }
 
+// ---------------- Owner: /jamoa (community supergroup) ----------------
+
+async function handleJamoa(ctx: Context, runtime: BotRuntime) {
+  if (ctx.chat?.type !== "private") {
+    await ctx.reply("Bu komanda faqat shaxsiy chatda ishlaydi.");
+    return;
+  }
+  if (!(await isOwner(ctx, runtime))) {
+    await ctx.reply("Bu komanda faqat bot egasi uchun.");
+    return;
+  }
+  const url = communityGroupUrl();
+  if (!url) {
+    await ctx.reply(
+      "MovieBuilder Hamjamiyat hali sozlanmagan. Tez orada e'lon qilamiz.",
+    );
+    return;
+  }
+  await ctx.reply(
+    "MovieBuilder Hamjamiyat — barcha owner'lar va asoschisi bir joyda.\nQuyidagi tugma orqali qo'shiling:",
+    Markup.inlineKeyboard([[Markup.button.url("Hamjamiyatga qo'shilish", url)]]),
+  );
+}
+
 // ---------------- Owner: video upload ----------------
 
 const MOVIE_CMD = /^\/movie\s+(\d+)\b/i;
@@ -691,6 +721,7 @@ export function attachHandlers(bot: Telegraf, runtimeRef: { current: BotRuntime 
   // Owner commands (real implementations come in KUN 6-7)
   bot.command("admin", safe(handleAdminPanel, "/admin", runtimeRef));
   bot.command("panel", safe(handleAdminPanel, "/panel", runtimeRef));
+  bot.command("jamoa", safe(handleJamoa, "/jamoa", runtimeRef));
   bot.command("broadcast", (ctx) => ctx.reply("📢 Broadcast — tez orada"));
   bot.command("stats", (ctx) => ctx.reply("📊 Statistika — tez orada"));
   bot.command("admins", (ctx) => ctx.reply("👥 Adminlar — tez orada"));

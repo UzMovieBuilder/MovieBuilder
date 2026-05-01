@@ -15,4 +15,5 @@ export interface ViewerBrand {
   accentColor?: string | null;
   premiumPriceUzs: number;
   hasSeries: boolean;
+  communityGroupUrl?: string | null;
 }

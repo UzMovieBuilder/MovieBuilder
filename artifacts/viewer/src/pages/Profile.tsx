@@ -158,7 +158,7 @@ export default function ProfilePage() {
             </div>
           </div>
         </div>
-      ) : (
+      ) : p.premiumStoreEnabled ? (
         <button
           type="button"
           onClick={() => {
@@ -188,6 +188,18 @@ export default function ProfilePage() {
             Premium oling
           </span>
         </button>
+      ) : (
+        <div
+          className="rounded-2xl border border-dashed border-border/70 bg-card/50 p-4"
+          data-testid="card-premium-disabled"
+        >
+          <p className="text-sm font-semibold text-muted-foreground">
+            Premium hozircha sotilmaydi
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground/80">
+            Bot egasi yetarlicha kontent yuklaganidan keyin yoqiladi.
+          </p>
+        </div>
       )}
 
       <section>

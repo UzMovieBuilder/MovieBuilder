@@ -13,6 +13,7 @@ export interface ViewerFavoritesBundle {
   /** null = unlimited (premium) */
   dailyLimit?: number | null;
   usedToday: number;
+  premiumStoreEnabled: boolean;
   movies: ViewerMovieCard[];
   series: ViewerSeriesCard[];
 }

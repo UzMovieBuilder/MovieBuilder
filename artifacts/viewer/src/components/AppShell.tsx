@@ -29,8 +29,16 @@ export function AppShell({
       </main>
       {hideNav ? null : (
         <>
-          <div className="fixed inset-x-0 bottom-[60px] z-30 mx-auto max-w-md">
-            <Watermark />
+          <div
+            className="pointer-events-none fixed inset-x-0 bottom-[60px] z-30 mx-auto max-w-md"
+            style={{
+              background:
+                "linear-gradient(180deg, transparent 0%, rgba(10,14,26,0.85) 60%)",
+            }}
+          >
+            <div className="pointer-events-auto">
+              <Watermark />
+            </div>
           </div>
           <BottomNav />
         </>

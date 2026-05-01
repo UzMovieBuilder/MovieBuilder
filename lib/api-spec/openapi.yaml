@@ -1414,6 +1414,7 @@ components:
         accentColor: { type: string, nullable: true }
         premiumPriceUzs: { type: integer }
         hasSeries: { type: boolean }
+        communityGroupUrl: { type: string, nullable: true }
       required: [botId, name, username, premiumPriceUzs, hasSeries]
 
     ViewerMovieCard:
@@ -1466,6 +1467,12 @@ components:
       properties:
         premium: { $ref: "#/components/schemas/ViewerPremiumStatus" }
         bannerEnabled: { type: boolean }
+        premiumStoreEnabled:
+          type: boolean
+          description: >-
+            True only when the bot has uploaded enough premium content
+            (>= 30 premium movies + premium episodes combined). When false,
+            the viewer must not see Premium purchase CTAs.
         recommended:
           type: array
           items: { $ref: "#/components/schemas/ViewerMovieCard" }
@@ -1478,7 +1485,7 @@ components:
         latestSeries:
           type: array
           items: { $ref: "#/components/schemas/ViewerSeriesCard" }
-      required: [premium, bannerEnabled, recommended, top, new, latestSeries]
+      required: [premium, bannerEnabled, premiumStoreEnabled, recommended, top, new, latestSeries]
 
     ViewerReview:
       type: object
@@ -1496,6 +1503,12 @@ components:
         movie: { $ref: "#/components/schemas/Movie" }
         isFavorite: { type: boolean }
         isLocked: { type: boolean, description: "True if movie is premium and viewer is not premium" }
+        premiumStoreEnabled:
+          type: boolean
+          description: >-
+            True only when the bot has enough premium content to legally
+            sell Premium (>= 30 premium items). When false, the viewer must
+            see "Premium hozircha sotilmaydi" instead of a purchase CTA.
         watchPositionSec: { type: integer, nullable: true }
         watchDurationSec: { type: integer, nullable: true }
         recommended:
@@ -1506,7 +1519,7 @@ components:
           items: { $ref: "#/components/schemas/ViewerReview" }
         averageRating: { type: string, nullable: true }
         reviewsCount: { type: integer }
-      required: [movie, isFavorite, isLocked, recommended, reviews, reviewsCount]
+      required: [movie, isFavorite, isLocked, premiumStoreEnabled, recommended, reviews, reviewsCount]
 
     ViewerSeriesDetail:
       type: object
@@ -1514,6 +1527,11 @@ components:
         series: { $ref: "#/components/schemas/Series" }
         isFavorite: { type: boolean }
         isLocked: { type: boolean }
+        premiumStoreEnabled:
+          type: boolean
+          description: >-
+            True only when the bot has enough premium content to legally
+            sell Premium (>= 30 premium items).
         seasons:
           type: array
           items:
@@ -1524,7 +1542,7 @@ components:
                 type: array
                 items: { $ref: "#/components/schemas/SeriesEpisode" }
             required: [season, episodes]
-      required: [series, isFavorite, isLocked, seasons]
+      required: [series, isFavorite, isLocked, premiumStoreEnabled, seasons]
 
     ViewerSearchResults:
       type: object
@@ -1543,13 +1561,14 @@ components:
         isPremium: { type: boolean }
         dailyLimit: { type: integer, nullable: true, description: "null = unlimited (premium)" }
         usedToday: { type: integer }
+        premiumStoreEnabled: { type: boolean }
         movies:
           type: array
           items: { $ref: "#/components/schemas/ViewerMovieCard" }
         series:
           type: array
           items: { $ref: "#/components/schemas/ViewerSeriesCard" }
-      required: [isPremium, usedToday, movies, series]
+      required: [isPremium, usedToday, premiumStoreEnabled, movies, series]
 
     ToggleFavoriteRequest:
       type: object
@@ -1630,6 +1649,11 @@ components:
         username: { type: string, nullable: true }
         avatarUrl: { type: string, nullable: true }
         premium: { $ref: "#/components/schemas/ViewerPremiumStatus" }
+        premiumStoreEnabled:
+          type: boolean
+          description: >-
+            True only when the bot is allowed to sell Premium
+            (>= 30 premium items uploaded).
         level: { type: integer, description: "1-99 derived from totalWatched" }
         xp: { type: integer }
         xpToNext: { type: integer }
@@ -1638,4 +1662,4 @@ components:
         recentHistory:
           type: array
           items: { $ref: "#/components/schemas/ViewerWatchHistoryEntry" }
-      required: [telegramId, premium, level, xp, xpToNext, totalWatched, totalFavorites, recentHistory]
+      required: [telegramId, premium, premiumStoreEnabled, level, xp, xpToNext, totalWatched, totalFavorites, recentHistory]
